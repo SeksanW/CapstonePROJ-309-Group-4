@@ -3694,15 +3694,18 @@ div.about-koi__item {
   border-radius: var(--radius);
   margin-bottom: 22px;
 }
+/* More room between the headline and the paragraph, and a narrower,
+   slightly smaller paragraph (about 45 characters a line) so it reads as
+   a calm sub-line under the headline rather than a wide block. */
 .hero__heading {
-  margin-bottom: 20px;
+  margin-bottom: 28px;
 }
 .hero__body {
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.65;
   color: var(--ink-soft);
-  max-width: 400px;
-  margin-bottom: 32px;
+  max-width: 34ch;
+  margin-bottom: 34px;
 }
 .hero__photo {
   flex: 1 1 50%;
@@ -3775,11 +3778,11 @@ div.about-koi__item {
   }
   .hero--photo .hero__heading {
     color: #fff;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
   }
   .hero--photo .hero__body {
     color: rgba(255, 255, 255, 0.88);
-    font-size: 15px;
+    font-size: 14.5px;
     margin-bottom: 22px;
   }
   .hero--photo .hero__badge {
