@@ -69,80 +69,25 @@ export default function Store() {
     // Light grey page background below the hero (the hero fades into it).
     <div style={{ background: "var(--surface-grey)" }}>
       {/* ---------- HERO ---------- */}
-      {/* Split down the middle of the page: text centred in the left half,
-          photo filling the right half edge to edge. Stacks on narrow screens. */}
-      <section
-        style={{
-          minHeight: 520,
-          background: "var(--surface-grey)",
-          display: "flex",
-          flexWrap: "wrap",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            flex: "1 1 50%",
-            minWidth: 320,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "48px 24px",
-          }}
-        >
-          <div style={{ maxWidth: 480 }}>
-          <span
-            style={{
-              display: "inline-block",
-              background: "var(--brand-gradient)",
-              color: "#fff",
-              fontSize: 11,
-              fontWeight: 600,
-              letterSpacing: "0.1em",
-              padding: "6px 14px",
-              borderRadius: "var(--radius)",
-              marginBottom: 22,
-            }}
-          >
-            {hero.badge}
-          </span>
-          <h1 className="h1" style={{ marginBottom: 20 }}>
-            {hero.heading}
-          </h1>
-          <p
-            style={{
-              fontSize: 16,
-              lineHeight: 1.6,
-              color: "var(--ink-soft)",
-              maxWidth: 400,
-              marginBottom: 32,
-            }}
-          >
-            {hero.body}
-          </p>
-          <Link to="/about" className="btn btn--grad">
-            {hero.primaryLabel}
-          </Link>
+      {/* Computer: split down the middle, text centred in the left half,
+          photo filling the right half edge to edge.
+          Phone (with a photo): one banner, the photo fills it and the text
+          sits on top over a dark fade (see .hero in global.css). */}
+      <section className={`hero${hero.image ? " hero--photo" : ""}`}>
+        <div className="hero__text">
+          <div className="hero__inner">
+            <span className="hero__badge">{hero.badge}</span>
+            <h1 className="h1 hero__heading">{hero.heading}</h1>
+            <p className="hero__body">{hero.body}</p>
+            <Link to="/about" className="btn btn--grad">
+              {hero.primaryLabel}
+            </Link>
           </div>
         </div>
 
-        <div
-          style={{
-            flex: "1 1 50%",
-            minWidth: 320,
-            minHeight: 520,
-            position: "relative",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
+        <div className="hero__photo">
           {hero.image ? (
-            <img
-              src={hero.image}
-              alt=""
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
-            />
+            <img src={hero.image} alt="" />
           ) : (
             <ShortsIcon size={360} color="#DCDCD7" stroke={1.1} />
           )}
