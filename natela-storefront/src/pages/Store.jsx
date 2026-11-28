@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../context/ProductsContext";
-import { usePageSection } from "../context/PageContentContext";
+import { usePageContent, usePageSection } from "../context/PageContentContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { BUNDLE_DEAL_ENABLED } from "../context/CartContext";
 import ProductCard from "../components/ProductCard";
@@ -44,6 +44,9 @@ export default function Store() {
      never end up in the hero. */
   const hero = usePageSection("hero", HERO_DEFAULTS);
   const home = usePageSection("home", HOME_DEFAULTS);
+  // False only on a first-ever visit while the saved hero is still on its
+  // way: the hero keeps its size but hides the built-in defaults.
+  const { ready } = usePageContent();
 
   /* The API only returns live products; the filter stays as a guard. */
   const live = useMemo(
@@ -73,7 +76,7 @@ export default function Store() {
           photo filling the right half edge to edge.
           Phone (with a photo): one banner, the photo fills it and the text
           sits on top over a dark fade (see .hero in global.css). */}
-      <section className={`hero${hero.image ? " hero--photo" : ""}`}>
+      <section className={`hero${hero.image ? " hero--photo" : ""}${ready ? "" : " hero--waiting"}`}>
         <div className="hero__text">
           <div className="hero__inner">
             <span className="hero__badge">{hero.badge}</span>
@@ -87,7 +90,15 @@ export default function Store() {
 
         <div className="hero__photo">
           {hero.image ? (
-            <img src={hero.image} alt="" />
+            // Fades in once downloaded rather than popping in (global.css).
+            // `ref` covers a photo the browser already had cached, which can
+            // finish loading before onLoad would fire.
+            <img
+              src={hero.image}
+              alt=""
+              onLoad={(e) => e.currentTarget.classList.add("is-loaded")}
+              ref={(el) => el?.complete && el.naturalWidth > 0 && el.classList.add("is-loaded")}
+            />
           ) : (
             <ShortsIcon size={360} color="#DCDCD7" stroke={1.1} />
           )}

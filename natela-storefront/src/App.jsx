@@ -26,8 +26,10 @@ const TOP_BANNER_DEFAULT = "Serving to unleash the everyday warrior in you";
 
 function StoreLayout() {
   // Announcement bar text: admin → Main page edits → Top banner.
-  const { content } = usePageContent();
-  const topText = content.top?.heading?.trim() || TOP_BANNER_DEFAULT;
+  // Until the real text is known (see PageContentContext `ready`), the bar
+  // shows empty rather than flashing the default first.
+  const { content, ready } = usePageContent();
+  const topText = ready ? content.top?.heading?.trim() || TOP_BANNER_DEFAULT : "";
 
   // Anonymous analytics: which page each visit is on (where they leave).
   const { pathname } = useLocation();

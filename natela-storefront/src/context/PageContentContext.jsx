@@ -1,5 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
+import { load, save } from "../lib/localStore";
+
+/* The last page content this browser saw, so a returning visitor sees the
+   real banner text and photo straight away instead of the built-in
+   defaults flashing first. It's refreshed from the server on every visit. */
+const CACHE_KEY = "natela.pageContent";
+
+/* First-ever visit (nothing cached): the top bar and hero wait this long
+   for the real content before falling back to the built-in defaults, so
+   a slow server never leaves them blank. */
+const WAIT_MS = 3000;
 
 /* ---------------------------------------------------------
    PageContentContext — the homepage's editable copy (hero banner,
@@ -15,28 +26,40 @@ import { api } from "../lib/api";
 const PageContentContext = createContext(null);
 
 export function PageContentProvider({ children }) {
-  const [content, setContent] = useState({});
+  const [cached] = useState(() => load(CACHE_KEY, null));
+  const [content, setContent] = useState(cached ?? {});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  /* `ready`: OK to show the editable parts (top bar, hero). True at once
+     when there's a cached copy; otherwise when the server answers, fails,
+     or WAIT_MS passes, whichever comes first. */
+  const [ready, setReady] = useState(Boolean(cached));
 
   useEffect(() => {
     let cancelled = false;
+    const giveUp = setTimeout(() => setReady(true), WAIT_MS);
     api("/page-content")
       .then((data) => {
-        if (!cancelled) setContent(data ?? {});
+        if (cancelled) return;
+        setContent(data ?? {});
+        save(CACHE_KEY, data ?? {});
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (cancelled) return;
+        clearTimeout(giveUp);
+        setLoading(false);
+        setReady(true);
       });
     return () => {
       cancelled = true;
+      clearTimeout(giveUp);
     };
   }, []);
 
-  const value = useMemo(() => ({ content, loading, error }), [content, loading, error]);
+  const value = useMemo(() => ({ content, loading, error, ready }), [content, loading, error, ready]);
 
   return <PageContentContext.Provider value={value}>{children}</PageContentContext.Provider>;
 }
