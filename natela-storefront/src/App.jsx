@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Routes, Route, Outlet, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect } from "react";
+import { Routes, Route, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { track } from "./lib/analytics";
 import { usePageContent } from "./context/PageContentContext";
 import Header from "./components/Header";
@@ -33,6 +33,15 @@ function StoreLayout() {
 
   // Anonymous analytics: which page each visit is on (where they leave).
   const { pathname } = useLocation();
+
+  // A new page opens at the top (e.g. Checkout from the bottom of the
+  // cart panel). Back/forward keeps the browser's own scroll position.
+  // Layout effect, so links that then scroll to a homepage section
+  // (#latest, #new) still land there afterwards.
+  const navType = useNavigationType();
+  useLayoutEffect(() => {
+    if (navType !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navType]);
   useEffect(() => {
     track("page_view");
   }, [pathname]);

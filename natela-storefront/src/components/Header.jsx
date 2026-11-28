@@ -101,7 +101,13 @@ export default function Header() {
           <span>Menu</span>
         </button>
 
-        <Link to="/" aria-label="Natela Fit home" className="header__logo">
+        {/* Already on the homepage: glide back up to the top instead. */}
+        <Link
+          to="/"
+          aria-label="Natela Fit home"
+          className="header__logo"
+          onClick={() => location.pathname === "/" && window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
           <img src="/images/natela-logo.png" alt="Natela Fit" className="brand-logo" />
         </Link>
 

@@ -65,6 +65,36 @@ export default function Product() {
   const count = photos.length;
   const step = (dir) => setPhoto((i) => (i + dir + count) % count);
 
+  /* Swipe (finger, or drag with a mouse) across the big photo: left for
+     the next photo, right for the previous one. A swipe isn't also
+     counted as a tap on the half it ends on. */
+  const swipe = useRef(null);
+  const swiped = useRef(false);
+  const SWIPE_PX = 40;
+
+  function onSwipeStart(e) {
+    swiped.current = false;
+    swipe.current = { x: e.clientX, y: e.clientY };
+  }
+  function onSwipeEnd(e) {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || count < 2) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+      swiped.current = true;
+      step(dx < 0 ? 1 : -1);
+    }
+  }
+  function tap(dir) {
+    if (swiped.current) {
+      swiped.current = false;
+      return;
+    }
+    step(dir);
+  }
+
   useEffect(() => {
     if (count < 2) return;
     const onKey = (e) => {
@@ -171,17 +201,23 @@ export default function Product() {
         {/* Main photo, with a scrollable strip of more photos on its right
             (only when the product has more than one). */}
         <div className={`pdp__gallery${photos.length > 1 ? " has-thumbs" : ""}`}>
-          <div className="pdp__main-photo">
-            {photos[photo] ? <img src={photos[photo]} alt={product.name} /> : <ShortsIcon size={200} />}
-            {/* Tap/click the left or right half to go back / forward. */}
+          <div
+            className={`pdp__main-photo${count > 1 ? " is-swipeable" : ""}`}
+            onPointerDown={onSwipeStart}
+            onPointerUp={onSwipeEnd}
+            onPointerCancel={() => (swipe.current = null)}
+          >
+            {photos[photo] ? <img src={photos[photo]} alt={product.name} draggable={false} /> : <ShortsIcon size={200} />}
+            {/* Tap/click the left or right half to go back / forward, or
+                swipe across the photo. */}
             {count > 1 && (
               <>
-                <button type="button" className="pdp__nav pdp__nav--prev" aria-label="Previous photo" onClick={() => step(-1)}>
+                <button type="button" className="pdp__nav pdp__nav--prev" aria-label="Previous photo" onClick={() => tap(-1)}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="15 18 9 12 15 6" />
                   </svg>
                 </button>
-                <button type="button" className="pdp__nav pdp__nav--next" aria-label="Next photo" onClick={() => step(1)}>
+                <button type="button" className="pdp__nav pdp__nav--next" aria-label="Next photo" onClick={() => tap(1)}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
