@@ -1948,6 +1948,7 @@ tbody tr:hover {
   text-transform: uppercase;
   color: var(--ink-muted);
   cursor: pointer;
+  transition: color 0.2s ease, border-color 0.25s ease;
 }
 .size-care__tabs button.is-active {
   color: var(--ink);
@@ -1970,6 +1971,31 @@ tbody tr:hover {
 .size-care__body {
   overflow-y: auto;
   padding: 24px 28px 32px;
+}
+/* Switching tabs: the new content fades in while sliding from the side
+   of the tab that was picked (SizeCareModal.jsx). */
+.size-care__body {
+  overflow-x: hidden;
+}
+.size-care__pane--next {
+  animation: size-care-in-next 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.size-care__pane--prev {
+  animation: size-care-in-prev 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes size-care-in-next {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes size-care-in-prev {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .size-care__pane--next,
+  .size-care__pane--prev {
+    animation: none;
+  }
 }
 .size-care__body .guide-figure {
   margin-block: 0;
@@ -2590,30 +2616,32 @@ tbody tr:hover {
 .about-koi li {
   border-bottom: 1px solid var(--line);
 }
-/* Each meaning: number + word on one row; click or tap to open its text
-   (About.jsx, <details>). */
-.about-koi__item > summary,
-div.about-koi__item {
+/* Each meaning: number + word on one row; click or tap to drop its text
+   open (About.jsx, KoiMeaning). */
+.about-koi__toggle,
+.about-koi__item--plain {
   display: flex;
   align-items: baseline;
   gap: 18px;
   padding: 16px 0;
 }
-.about-koi__item > summary {
+.about-koi__toggle {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  list-style: none;
 }
-.about-koi__item > summary::-webkit-details-marker {
-  display: none;
-}
-.about-koi__item > summary:hover .about-koi__word {
+.about-koi__toggle:hover .about-koi__word {
   color: var(--brand-red);
 }
-.about-koi__item > summary:focus-visible {
+.about-koi__toggle:focus-visible {
   outline: 2px solid var(--brand-red);
   outline-offset: 4px;
 }
-/* Chevron on the right; points down when closed, up when open. */
+/* Chevron on the right; points down when closed, flips up when open. */
 .about-koi__chevron {
   margin-left: auto;
   align-self: center;
@@ -2622,11 +2650,26 @@ div.about-koi__item {
   border-right: 2px solid var(--ink);
   border-bottom: 2px solid var(--ink);
   transform: rotate(45deg);
-  transition: transform 0.2s ease;
+  transition: transform 0.3s ease;
   flex: none;
 }
-.about-koi__item[open] .about-koi__chevron {
+.about-koi__item.is-open .about-koi__chevron {
   transform: rotate(-135deg);
+}
+/* The drop: the panel grows from 0 to the text's height (grid rows
+   0fr → 1fr animates to the real height), and the text fades in while
+   sliding down a little. Closing plays it in reverse. */
+.about-koi__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.about-koi__item.is-open .about-koi__panel {
+  grid-template-rows: 1fr;
+}
+.about-koi__panel-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 .about-koi__desc {
   margin: -4px 0 18px;
@@ -2635,9 +2678,19 @@ div.about-koi__item {
   font-size: 15px;
   line-height: 1.65;
   color: var(--ink-soft);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.about-koi__item.is-open .about-koi__desc {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.06s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .about-koi__chevron {
+  .about-koi__chevron,
+  .about-koi__panel,
+  .about-koi__desc {
     transition: none;
   }
 }

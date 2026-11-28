@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useProducts } from "../context/ProductsContext";
 import { usePageContent } from "../context/PageContentContext";
@@ -254,32 +254,13 @@ export default function About() {
         <p className="about-body about-koi__intro">{a.koiIntro}</p>
         <div className="about-koi__layout">
           <img src={a.koiImage} alt="" />
-          {/* Each meaning opens to show what it stands for. <details> gives
-              keyboard and screen-reader support for free. */}
+          {/* Each meaning drops open to show what it stands for. */}
           <ol>
-            {meanings.map(({ word, description }, i) => {
-              const head = (
-                <>
-                  <span className="about-koi__num">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="about-koi__word">{word}</span>
-                </>
-              );
-              return (
-                <li key={i}>
-                  {description ? (
-                    <details className="about-koi__item">
-                      <summary>
-                        {head}
-                        <span className="about-koi__chevron" aria-hidden="true" />
-                      </summary>
-                      <p className="about-koi__desc">{description}</p>
-                    </details>
-                  ) : (
-                    <div className="about-koi__item">{head}</div>
-                  )}
-                </li>
-              );
-            })}
+            {meanings.map(({ word, description }, i) => (
+              <li key={i}>
+                <KoiMeaning num={i + 1} word={word} description={description} />
+              </li>
+            ))}
           </ol>
         </div>
       </section>
@@ -322,6 +303,42 @@ export default function About() {
           ← Back to the store
         </a>
       </p>
+    </div>
+  );
+}
+
+/* One of the koi's meanings: number + word; when it has a description,
+   clicking or tapping drops it open (and closed) with an animation.
+   A button with aria-expanded instead of <details>, because <details>
+   can't animate closing in every browser. Animation: .about-koi__panel
+   in global.css. */
+function KoiMeaning({ num, word, description }) {
+  const [open, setOpen] = useState(false);
+  const id = `koi-meaning-${num}`;
+  const head = (
+    <>
+      <span className="about-koi__num">{String(num).padStart(2, "0")}</span>
+      <span className="about-koi__word">{word}</span>
+    </>
+  );
+  if (!description) return <div className="about-koi__item about-koi__item--plain">{head}</div>;
+  return (
+    <div className={`about-koi__item${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="about-koi__toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {head}
+        <span className="about-koi__chevron" aria-hidden="true" />
+      </button>
+      <div id={id} className="about-koi__panel" inert={open ? undefined : ""}>
+        <div className="about-koi__panel-inner">
+          <p className="about-koi__desc">{description}</p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -14,7 +14,19 @@ const TABS = [
 
 export default function SizeCareModal({ onClose, initialTab = "size" }) {
   const [tab, setTab] = useState(initialTab);
+  // Which way the new tab's content slides in: from the right when moving
+  // to a tab further right (Product care), from the left going back.
+  const [dir, setDir] = useState(null);
   const closeRef = useRef(null);
+  const bodyRef = useRef(null);
+
+  function choose(id) {
+    if (id === tab) return;
+    const index = (t) => TABS.findIndex((x) => x.id === t);
+    setDir(index(id) > index(tab) ? "next" : "prev");
+    setTab(id);
+    bodyRef.current?.scrollTo(0, 0); // new tab starts at its top
+  }
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -50,7 +62,7 @@ export default function SizeCareModal({ onClose, initialTab = "size" }) {
                 aria-selected={tab === t.id}
                 aria-controls="size-care-panel"
                 className={tab === t.id ? "is-active" : ""}
-                onClick={() => setTab(t.id)}
+                onClick={() => choose(t.id)}
               >
                 {t.label}
               </button>
@@ -60,8 +72,12 @@ export default function SizeCareModal({ onClose, initialTab = "size" }) {
             ×
           </button>
         </div>
-        <div id="size-care-panel" role="tabpanel" aria-labelledby={`size-care-tab-${tab}`} className="size-care__body">
-          {tab === "size" ? <SizeChart /> : <CareContent />}
+        <div id="size-care-panel" role="tabpanel" aria-labelledby={`size-care-tab-${tab}`} className="size-care__body" ref={bodyRef}>
+          {/* `key` makes a fresh wrapper per tab, so its slide-in plays on
+              every switch (none on first open). See .size-care__pane. */}
+          <div key={tab} className={`size-care__pane${dir ? ` size-care__pane--${dir}` : ""}`}>
+            {tab === "size" ? <SizeChart /> : <CareContent />}
+          </div>
         </div>
       </div>
     </div>
