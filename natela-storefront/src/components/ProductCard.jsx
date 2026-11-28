@@ -67,8 +67,12 @@ export default function ProductCard({ product }) {
         {!soldOut && (
           <div
             className={`quick-add${quickOpen ? " is-open" : ""}`}
-            onMouseEnter={openSoon}
-            onMouseLeave={closeSoon}
+            /* Hover only for a real mouse. On a phone a tap also fires an
+               "enter", which opened the menu just before the tap's click
+               toggled it shut again, so it took two taps. Taps now go
+               only through the "+" button's click. */
+            onPointerEnter={(e) => e.pointerType === "mouse" && openSoon()}
+            onPointerLeave={(e) => e.pointerType === "mouse" && closeSoon()}
           >
             <div className="quick-add__sizes" role="group" aria-label={`Quick add ${product.name}`}>
               {SIZES.map((s) => {
