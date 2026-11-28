@@ -75,13 +75,20 @@ export default function CartDrawer() {
           ) : (
             items.map((item, i) => (
               <div key={item.key} className="cart-item cart-drawer__flow" style={{ padding: "16px 0", "--i": i + 2 }}>
-                <div className="cart-thumb" style={{ width: 72, height: 86 }}>
+                {/* The photo opens that product's page (and closes the cart). */}
+                <Link
+                  to={`/product/${item.productId}`}
+                  className="cart-thumb cart-thumb--link"
+                  style={{ width: 72, height: 86 }}
+                  onClick={closeDrawer}
+                  aria-label={`View ${item.name}`}
+                >
                   {item.image ? (
-                    <img src={item.image} alt={item.name} />
+                    <img src={item.image} alt="" />
                   ) : (
                     <ShortsIcon size={34} stroke={2.4} />
                   )}
-                </div>
+                </Link>
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                     <span style={{ fontSize: 13.5, fontWeight: 600 }}>{item.name}</span>
@@ -129,6 +136,15 @@ export default function CartDrawer() {
             ))
           )}
         </div>
+
+        {/* Empty cart: "Back to shop" where Checkout would be. */}
+        {items.length === 0 && (
+          <div className="cart-drawer__footer cart-drawer__flow" style={{ "--i": 3 }}>
+            <Link to="/" className="btn btn--grad btn--block" onClick={closeDrawer}>
+              Back to shop
+            </Link>
+          </div>
+        )}
 
         {items.length > 0 && (
           <div className="cart-drawer__footer cart-drawer__flow" style={{ "--i": items.length + 2 }}>

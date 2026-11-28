@@ -94,9 +94,16 @@ export function CartProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linesKey]);
 
+  /* The item just added, for the small "Added to cart" card under the
+     header (AddedToast) — set when addItem is called with `notify`. `id`
+     changes on every add, so adding the same thing twice shows it again. */
+  const [lastAdded, setLastAdded] = useState(null);
+
   /* `openDrawer: false` from the full cart page itself — popping the
-     drawer open there would just cover the cart it's already showing. */
-  function addItem(product, size, qty = 1, { openDrawer = true } = {}) {
+     drawer open there would just cover the cart it's already showing.
+     `notify: true` (product-card quick add) shows the small "Added to
+     cart" card instead of opening the drawer. */
+  function addItem(product, size, qty = 1, { openDrawer = true, notify = false } = {}) {
     track("add_to_cart", { productId: product.id, name: product.name, price: product.price, value: product.price * qty });
     const key = lineKey(product.id, size);
     setItems((prev) => {
@@ -121,6 +128,9 @@ export function CartProvider({ children }) {
       ];
     });
     if (openDrawer) setDrawerOpen(true);
+    if (notify) {
+      setLastAdded({ id: Date.now(), productId: product.id, name: product.name, image: product.image, size, qty });
+    }
   }
 
   function removeItem(key) {
@@ -178,10 +188,12 @@ export function CartProvider({ children }) {
       checkingPrices,
       cartProblems,
       drawerOpen,
+      lastAdded,
+      dismissAdded: () => setLastAdded(null),
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
     }),
-    [items, totals, totalsFromServer, checkingPrices, cartProblems, drawerOpen]
+    [items, totals, totalsFromServer, checkingPrices, cartProblems, drawerOpen, lastAdded]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -124,13 +124,14 @@ export default function Cart() {
         <div>
           {items.map((item) => (
             <div key={item.key} className="cart-item">
-              <div className="cart-thumb">
+              {/* The photo opens that product's page. */}
+              <Link to={`/product/${item.productId}`} className="cart-thumb cart-thumb--link" aria-label={`View ${item.name}`}>
                 {item.image ? (
-                  <img src={item.image} alt={item.name} />
+                  <img src={item.image} alt="" />
                 ) : (
                   <ShortsIcon size={52} stroke={2} />
                 )}
-              </div>
+              </Link>
 
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
                 <div

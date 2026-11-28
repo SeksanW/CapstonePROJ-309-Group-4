@@ -724,6 +724,104 @@ tbody tr:hover {
   align-items: center;
   justify-content: center;
 }
+/* Cart photos are links to the product page. */
+.cart-thumb--link {
+  overflow: hidden;
+  transition: opacity 0.15s ease;
+}
+.cart-thumb--link:hover {
+  opacity: 0.85;
+}
+.cart-thumb--link:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 2px;
+}
+
+/* "Added to cart" card (AddedToast.jsx): a compact card hanging just under
+   the header's right side, below the cart and account icons. It slides in
+   from the right, stays 2 seconds, then slides back out. */
+.added-toast {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: var(--page-pad);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(320px, calc(100vw - 2 * var(--page-pad)));
+  padding: 10px 10px 10px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  animation: added-toast-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.added-toast--leaving {
+  animation: added-toast-out 0.22s ease-in both;
+}
+@keyframes added-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes added-toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+.added-toast__thumb {
+  width: 44px;
+  height: 52px;
+  flex: none;
+  border-radius: var(--radius);
+  background: var(--surface-grey);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.added-toast__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.added-toast__text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.added-toast__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-red);
+  margin-bottom: 2px;
+}
+.added-toast__name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.added-toast__size {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.added-toast__btn {
+  flex: none;
+  padding: 8px 14px;
+  font-size: 12.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .added-toast,
+  .added-toast--leaving {
+    animation: none;
+  }
+}
 .qty {
   display: flex;
   align-items: center;
@@ -1846,8 +1944,11 @@ tbody tr:hover {
   justify-content: flex-end;
   animation: cart-overlay-in 0.3s ease both;
 }
+/* Same idea as the menu (.menu-drawer), from the other side: on a phone it
+   covers most of the screen but leaves a strip of the page showing on the
+   left, under the dark overlay, which closes the cart when tapped. */
 .cart-drawer {
-  width: min(420px, 100vw);
+  width: min(420px, 86vw);
   height: 100%;
   background: var(--surface);
   display: flex;

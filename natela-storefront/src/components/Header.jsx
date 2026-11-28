@@ -4,6 +4,7 @@ import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { CURRENCIES, useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
+import AddedToast from "./AddedToast";
 
 /* Site header: menu on the left, logo centred, tools on the right. It
    stays pinned to the top while scrolling (.header is sticky). The logo
@@ -141,6 +142,9 @@ export default function Header() {
             </svg>
           </Link>
         </div>
+
+        {/* "Added to cart" card, just under the cart and account icons. */}
+        <AddedToast />
       </header>
 
       {/* Slide-in menu from the left. */}

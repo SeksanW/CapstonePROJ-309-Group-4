@@ -48,7 +48,9 @@ export default function ProductCard({ product }) {
   const soldOut = SIZES.every((s) => stockFor(s) === 0);
 
   function quickAdd(size) {
-    addItem(product, size, 1); // opens the cart panel
+    // Shows the small "Added to cart" card under the header (AddedToast)
+    // rather than opening the whole cart.
+    addItem(product, size, 1, { openDrawer: false, notify: true });
     cancelClose();
     setQuickOpen(false);
   }
