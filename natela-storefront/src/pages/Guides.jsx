@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { SizeChart } from "./SizeGuide";
 import { CareContent } from "./CareGuide";
@@ -13,7 +14,16 @@ const TABS = [
   { id: "care", label: "Product care", to: "/care-guide" },
 ];
 
+const indexOf = (id) => TABS.findIndex((t) => t.id === id);
+
 export default function Guides({ tab }) {
+  /* Switching tabs slides the new content in from the side of the tab
+     that was picked, the same as the product page's popup
+     (.size-care__pane in global.css). Nothing on first load. */
+  const [shown, setShown] = useState({ tab, dir: null });
+  if (shown.tab !== tab) setShown({ tab, dir: indexOf(tab) > indexOf(shown.tab) ? "next" : "prev" });
+  const dir = shown.tab === tab ? shown.dir : null;
+
   return (
     <div className="page guide">
       <nav className="guide-toggle" aria-label="Size chart or product care">
@@ -29,7 +39,9 @@ export default function Guides({ tab }) {
           </Link>
         ))}
       </nav>
-      {tab === "care" ? <CareContent /> : <SizeChart />}
+      <div key={tab} className={`size-care__pane${dir ? ` size-care__pane--${dir}` : ""}`}>
+        {tab === "care" ? <CareContent /> : <SizeChart />}
+      </div>
     </div>
   );
 }

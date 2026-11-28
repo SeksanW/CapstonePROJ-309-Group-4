@@ -361,6 +361,42 @@ textarea.fld {
   margin: 0;
   padding: 0 0 0 16px;
 }
+/* Opening: the items flow in one after another once the panel is nearly
+   there, like the cart's contents (.cart-drawer__flow). Closing: they
+   just go with the panel, no delay. --i is set in Header.jsx. */
+.menu-drawer__flow {
+  opacity: 0;
+  transform: translateX(-28px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.menu-drawer.is-open .menu-drawer__flow {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(0.14s + var(--i, 0) * 0.06s);
+}
+/* "Product" opened: its sub-items drop in one after another. */
+.menu-drawer__sub:not([hidden]) li {
+  animation: menu-sub-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--j, 0) * 0.05s);
+}
+@keyframes menu-sub-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-drawer__flow,
+  .menu-drawer.is-open .menu-drawer__flow {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .menu-drawer__sub:not([hidden]) li {
+    animation: none;
+  }
+}
 .menu-drawer__list .menu-drawer__sub button {
   font-size: 15px;
   font-weight: 500;
@@ -2673,7 +2709,7 @@ tbody tr:hover {
 }
 .about-koi__desc {
   margin: -4px 0 18px;
-  padding-left: 36px;
+  padding-left: 40px;
   max-width: 52ch;
   font-size: 15px;
   line-height: 1.65;
@@ -2695,6 +2731,10 @@ tbody tr:hover {
   }
 }
 .about-koi__num {
+  /* Fixed width so every word (and its description) starts at the same
+     place: 01 is narrower than 04. Description indent = this + the 18px gap. */
+  flex: none;
+  width: 22px;
   font-size: 14px;
   font-weight: 600;
   color: var(--brand-red);
@@ -2829,6 +2869,8 @@ tbody tr:hover {
   padding-block: 56px 80px;
   max-width: 960px;
   margin-inline: auto;
+  /* The tab slide-in starts 28px to the side; never a sideways scroll. */
+  overflow-x: clip;
 }
 .guide-figure {
   margin: 0;

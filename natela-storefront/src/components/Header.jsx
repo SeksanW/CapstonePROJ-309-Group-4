@@ -173,9 +173,11 @@ export default function Header() {
           </button>
         </div>
         <ul className="menu-drawer__list">
-          {MENU.map((item) =>
+          {/* --i: each item's place, so they flow in one after another
+              when the menu opens (like the cart's contents). */}
+          {MENU.map((item, i) =>
             item.children ? (
-              <li key={item.label}>
+              <li key={item.label} className="menu-drawer__flow" style={{ "--i": i }}>
                 <button
                   type="button"
                   className="menu-drawer__group"
@@ -189,8 +191,8 @@ export default function Header() {
                   </svg>
                 </button>
                 <ul id="menu-product" className="menu-drawer__sub" hidden={!productOpen}>
-                  {item.children.filter((child) => liveCount >= (child.minLive ?? 0)).map((child) => (
-                    <li key={child.label}>
+                  {item.children.filter((child) => liveCount >= (child.minLive ?? 0)).map((child, j) => (
+                    <li key={child.label} style={{ "--j": j }}>
                       <button type="button" onClick={() => choose(child)}>
                         {child.label}
                       </button>
@@ -199,7 +201,7 @@ export default function Header() {
                 </ul>
               </li>
             ) : (
-              <li key={item.label}>
+              <li key={item.label} className="menu-drawer__flow" style={{ "--i": i }}>
                 <button type="button" onClick={() => choose(item)}>
                   {item.label}
                 </button>
@@ -210,7 +212,7 @@ export default function Header() {
 
         {/* Display currency. Prices convert across the site; checkout is
             always charged in CAD (the cart says so). */}
-        <div className="menu-currency">
+        <div className="menu-currency menu-drawer__flow" style={{ "--i": MENU.length }}>
           <label className="menu-currency__label" htmlFor="menu-currency">
             Currency
           </label>
