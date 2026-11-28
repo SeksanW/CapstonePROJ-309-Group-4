@@ -7,6 +7,7 @@ import { SIZES } from "../data/products";
 import ShortsIcon from "../components/ShortsIcon";
 import ProductDescription from "../components/ProductDescription";
 import SizeCareModal from "../components/SizeCareModal";
+import RestockNotice from "../components/RestockNotice";
 
 /* /product/:id — one product. Reached by clicking a product card.
 
@@ -111,6 +112,7 @@ export default function Product() {
   const stockFor = (s) => product.stock?.[s] ?? 0;
   const soldOut = SIZES.every((s) => stockFor(s) === 0);
   const left = size ? stockFor(size) : null;
+  const sizeSoldOut = size !== null && left === 0;
   const maxQty = size ? Math.min(MAX_QTY_PER_LINE, left) : MAX_QTY_PER_LINE;
 
   function chooseSize(s) {
@@ -242,8 +244,9 @@ export default function Product() {
                   <button
                     key={s}
                     type="button"
-                    className={`pdp__size${size === s ? " is-selected" : ""}`}
-                    disabled={!inStock}
+                    /* Sold-out sizes stay crossed out but can be picked, to
+                       show the restock notice instead of a dead end. */
+                    className={`pdp__size${size === s ? " is-selected" : ""}${inStock ? "" : " is-soldout"}`}
                     aria-pressed={size === s}
                     aria-label={inStock ? `Size ${s}` : `Size ${s}, sold out`}
                     onClick={() => chooseSize(s)}
@@ -287,16 +290,20 @@ export default function Product() {
             </p>
           )}
 
+          {/* Sold out (this size, or every size): the Fight Card / account
+              prompt goes where the low-stock warning would. */}
+          {(sizeSoldOut || (soldOut && !size)) && <RestockNotice size={size} />}
+
           <button
             type="button"
             className={`btn btn--dark btn--block pdp__add pdp__add--${addState}`}
-            disabled={soldOut || !size}
+            disabled={soldOut || !size || sizeSoldOut}
             onClick={handleAdd}
             aria-live="polite"
           >
             <span className="pdp__add-fill" aria-hidden="true" />
             <span className="pdp__add-label">
-              {soldOut
+              {soldOut || sizeSoldOut
                 ? "Sold out"
                 : addState === "added"
                 ? "Added to cart ✓"
