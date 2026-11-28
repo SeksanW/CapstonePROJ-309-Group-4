@@ -2358,11 +2358,58 @@ tbody tr:hover {
   padding: 0;
 }
 .about-koi li {
+  border-bottom: 1px solid var(--line);
+}
+/* Each meaning: number + word on one row; click or tap to open its text
+   (About.jsx, <details>). */
+.about-koi__item > summary,
+div.about-koi__item {
   display: flex;
   align-items: baseline;
   gap: 18px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--line);
+}
+.about-koi__item > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.about-koi__item > summary::-webkit-details-marker {
+  display: none;
+}
+.about-koi__item > summary:hover .about-koi__word {
+  color: var(--brand-red);
+}
+.about-koi__item > summary:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 4px;
+}
+/* Chevron on the right; points down when closed, up when open. */
+.about-koi__chevron {
+  margin-left: auto;
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+  flex: none;
+}
+.about-koi__item[open] .about-koi__chevron {
+  transform: rotate(-135deg);
+}
+.about-koi__desc {
+  margin: -4px 0 18px;
+  padding-left: 36px;
+  max-width: 52ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-koi__chevron {
+    transition: none;
+  }
 }
 .about-koi__num {
   font-size: 14px;

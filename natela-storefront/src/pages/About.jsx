@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useProducts } from "../context/ProductsContext";
 import { usePageContent } from "../context/PageContentContext";
 import ProductCard from "../components/ProductCard";
@@ -52,7 +52,15 @@ export const ABOUT_DEFAULTS = {
   koiIntro:
     "Our koi are painted to look authentic, with watercolour and acrylic brush marks. We chose vibrant, juicy colours to bring out the inner warrior strength inside all of us. Each one stands for:",
   koiImage: "/images/design/design-01.jpg",
-  koiMeanings: "Evolution, Ambition, Balance, Good fortune, Prosperity",
+  // One meaning per line: "Word: what it means". The text after the colon
+  // is what opens under the word (see koiMeanings below).
+  koiMeanings: [
+    "Evolution: In the old legend, a koi swims up the waterfall at the Dragon Gate and becomes a dragon. Every round and every session changes you the same way.",
+    "Ambition: Koi swim against the current, not with it. It's the drive that gets you back in the gym on the days you'd rather not.",
+    "Balance: Our koi come in pairs, circling each other. Strength and softness, discipline and rest: a fighter needs both.",
+    "Good fortune: In Japanese and Chinese tradition the koi is a sign of luck. We like to think luck finds the people who keep showing up.",
+    "Prosperity: Koi stand for abundance and success. Not only in money, but in the confidence and community the sport gives you.",
+  ].join("\n"),
   foundersHeading: "Meet Natalia & Elissa",
   foundersImage: "/images/story/story-06.jpg",
   foundersQuote: "We are not building a community. We are part of one.",
@@ -70,6 +78,30 @@ function withDefaults(saved) {
     if (typeof v === "string" && v.trim()) out[k] = v;
   }
   return out;
+}
+
+/* Descriptions for the original five words, used when the saved list has
+   no "Word: description" text (e.g. the older comma-separated version). */
+const KOI_DESCRIPTIONS = Object.fromEntries(
+  ABOUT_DEFAULTS.koiMeanings.split("\n").map((line) => {
+    const i = line.indexOf(":");
+    return [line.slice(0, i).trim().toLowerCase(), line.slice(i + 1).trim()];
+  })
+);
+
+/* "Word: description" one per line, or the older "Word, Word, Word".
+   A line without a colon is just a word; a known word still gets its
+   built-in description. Returns [{ word, description }]. */
+function koiMeanings(text) {
+  const items = text.includes("\n") ? text.split("\n") : text.split(",");
+  return items
+    .map((item) => {
+      const i = item.indexOf(":");
+      const word = (i === -1 ? item : item.slice(0, i)).trim();
+      const own = i === -1 ? "" : item.slice(i + 1).trim();
+      return { word, description: own || KOI_DESCRIPTIONS[word.toLowerCase()] || "" };
+    })
+    .filter((m) => m.word);
 }
 
 const paragraphs = (text) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -91,25 +123,30 @@ export default function About() {
   const values = [1, 2, 3, 4]
     .map((n) => ({ title: a[`value${n}Title`], text: a[`value${n}Text`] }))
     .filter((v) => v.title || v.text);
-  const meanings = a.koiMeanings.split(/[,\n]/).map((m) => m.trim()).filter(Boolean);
+  const meanings = koiMeanings(a.koiMeanings);
 
   // Land at the top, not wherever the previous page was scrolled to.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // "Shop" links: back to the homepage's product grid.
-  function goShop(e) {
+  /* Go to the homepage and scroll to one of its sections ("latest" =
+     Latest release, "new" = the product grid). Without the scroll, the
+     homepage would open at whatever height this page was scrolled to,
+     usually the very bottom. The homepage may still be rendering, so it
+     retries for a few frames. */
+  function goToHomeSection(e, id) {
     e.preventDefault();
     navigate("/");
     let tries = 0;
     const scroll = () => {
-      const el = document.getElementById("new");
+      const el = document.getElementById(id);
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
       else if (tries++ < 30) requestAnimationFrame(scroll);
     };
     requestAnimationFrame(scroll);
   }
+  const goShop = (e) => goToHomeSection(e, "new");
 
   return (
     <div className="about">
@@ -217,13 +254,32 @@ export default function About() {
         <p className="about-body about-koi__intro">{a.koiIntro}</p>
         <div className="about-koi__layout">
           <img src={a.koiImage} alt="" />
+          {/* Each meaning opens to show what it stands for. <details> gives
+              keyboard and screen-reader support for free. */}
           <ol>
-            {meanings.map((m, i) => (
-              <li key={i}>
-                <span className="about-koi__num">{String(i + 1).padStart(2, "0")}</span>
-                <span className="about-koi__word">{m}</span>
-              </li>
-            ))}
+            {meanings.map(({ word, description }, i) => {
+              const head = (
+                <>
+                  <span className="about-koi__num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="about-koi__word">{word}</span>
+                </>
+              );
+              return (
+                <li key={i}>
+                  {description ? (
+                    <details className="about-koi__item">
+                      <summary>
+                        {head}
+                        <span className="about-koi__chevron" aria-hidden="true" />
+                      </summary>
+                      <p className="about-koi__desc">{description}</p>
+                    </details>
+                  ) : (
+                    <div className="about-koi__item">{head}</div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </div>
       </section>
@@ -262,7 +318,9 @@ export default function About() {
       )}
 
       <p className="page about-back">
-        <Link to="/">← Back to the store</Link>
+        <a href="/#latest" onClick={(e) => goToHomeSection(e, "latest")}>
+          ← Back to the store
+        </a>
       </p>
     </div>
   );
