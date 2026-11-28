@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
@@ -16,10 +16,31 @@ import ShortsIcon from "./ShortsIcon";
    The square sits beside the links, not inside them — a button can't
    live inside a link. */
 
+/* The gaps between the size squares let clicks through to the photo, so
+   moving the mouse across one counts as leaving the menu. Closing waits
+   this long and is cancelled when the mouse reaches another square, so
+   going from "+" to a size doesn't snap the menu shut. */
+const CLOSE_DELAY_MS = 250;
+
 export default function ProductCard({ product }) {
   const { money } = useCurrency();
   const { addItem } = useCart();
   const [quickOpen, setQuickOpen] = useState(false);
+  const closeTimer = useRef(null);
+
+  function cancelClose() {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }
+  function openSoon() {
+    cancelClose();
+    setQuickOpen(true);
+  }
+  function closeSoon() {
+    cancelClose();
+    closeTimer.current = setTimeout(() => setQuickOpen(false), CLOSE_DELAY_MS);
+  }
+  useEffect(() => cancelClose, []); // no timer left running after the card goes away
 
   const onSale = product.comparePrice && product.comparePrice > product.price;
   const href = `/product/${product.id}`;
@@ -28,6 +49,7 @@ export default function ProductCard({ product }) {
 
   function quickAdd(size) {
     addItem(product, size, 1); // opens the cart panel
+    cancelClose();
     setQuickOpen(false);
   }
 
@@ -43,8 +65,8 @@ export default function ProductCard({ product }) {
         {!soldOut && (
           <div
             className={`quick-add${quickOpen ? " is-open" : ""}`}
-            onMouseEnter={() => setQuickOpen(true)}
-            onMouseLeave={() => setQuickOpen(false)}
+            onMouseEnter={openSoon}
+            onMouseLeave={closeSoon}
           >
             <div className="quick-add__sizes" role="group" aria-label={`Quick add ${product.name}`}>
               {SIZES.map((s) => {
