@@ -8,6 +8,7 @@ import ShortsIcon from "../components/ShortsIcon";
 import ProductDescription from "../components/ProductDescription";
 import SizeCareModal from "../components/SizeCareModal";
 import RestockNotice from "../components/RestockNotice";
+import ShareButton from "../components/ShareButton";
 
 /* /product/:id — one product. Reached by clicking a product card.
 
@@ -249,7 +250,11 @@ export default function Product() {
 
         {/* ---------- details ---------- */}
         <div className="pdp__info">
-          <h1 className="pdp__name">{product.name}</h1>
+          {/* Name, with the share button on the same line (right). */}
+          <div className="pdp__title-row">
+            <h1 className="pdp__name">{product.name}</h1>
+            <ShareButton product={product} />
+          </div>
 
           {/* "Regular price $110.00 CAD" (or "Sale price … was …"), in the
               shopper's chosen currency with its code after it. */}

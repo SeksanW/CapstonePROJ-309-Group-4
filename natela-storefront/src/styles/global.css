@@ -1632,6 +1632,61 @@ tbody tr:hover {
   line-height: 1.2;
   margin: 0 0 12px;
 }
+/* Product name with the share button on its right. */
+.pdp__title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.pdp__title-row .pdp__name {
+  margin: 0;
+  min-width: 0;
+}
+.pdp__share {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--line, #e2e2de);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.pdp__share:hover,
+.pdp__share:focus-visible {
+  border-color: var(--ink);
+}
+.pdp__share.is-copied {
+  color: var(--brand-red);
+  border-color: var(--brand-red);
+}
+/* Phones: icon only (the share sheet says what it does), 44px to tap. */
+@media (max-width: 760px) {
+  .pdp__share {
+    width: 44px;
+    height: 44px;
+    margin-top: -6px;
+    padding: 0;
+    justify-content: center;
+  }
+  .pdp__share-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 .pdp__price {
   font-size: 1.3rem;
   font-weight: 600;
