@@ -58,7 +58,10 @@ export default function CartDrawer() {
       >
         {/* NATELA, a line, "Cart", a line, then the items. */}
         <div className="cart-drawer__head cart-drawer__flow" style={{ "--i": 0 }}>
-          <img src="/images/natela-logo.png" alt="Natela Fit" className="brand-logo brand-logo--sm" />
+          {/* The logo goes to the homepage, like the header's, and closes the cart. */}
+          <Link to="/" onClick={closeDrawer} aria-label="Natela Fit home" className="cart-drawer__logo">
+            <img src="/images/natela-logo.png" alt="" className="brand-logo brand-logo--sm" />
+          </Link>
           <button type="button" className="cart-drawer__close" onClick={closeDrawer} aria-label="Close">
             ×
           </button>

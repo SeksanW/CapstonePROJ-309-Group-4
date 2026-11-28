@@ -724,6 +724,19 @@ tbody tr:hover {
   align-items: center;
   justify-content: center;
 }
+/* The NATELA logo at the top of the slide-out cart links home. */
+.cart-drawer__logo {
+  display: inline-flex;
+  transition: opacity 0.15s ease;
+}
+.cart-drawer__logo:hover {
+  opacity: 0.8;
+}
+.cart-drawer__logo:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 4px;
+}
+
 /* Cart photos are links to the product page. */
 .cart-thumb--link {
   overflow: hidden;
