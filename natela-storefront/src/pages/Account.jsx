@@ -717,8 +717,8 @@ function Orders({ call, verified }) {
         </div>
       ) : (
         <ul className="order-list">
-          {orders.map((order) => (
-            <OrderRow key={order.id} order={order} />
+          {orders.map((order, i) => (
+            <OrderRow key={order.id} order={order} defaultOpen={i === 0} />
           ))}
         </ul>
       )}
@@ -760,50 +760,71 @@ function Orders({ call, verified }) {
   );
 }
 
-function OrderRow({ order, action, error }) {
+/* One order: a header you can tap (date, number, status, total) with the
+   items and delivery progress folding open below it. The newest order
+   starts open; the rest start closed so a long history stays short.
+   The "Claim order" button (guest orders) stays outside, always visible. */
+function OrderRow({ order, action, error, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const panelId = `order-${order.id}`;
+  const count = order.items.reduce((n, i) => n + i.qty, 0);
+  // A shipped order that has arrived says "Delivered".
+  const shown = order.status === "shipped" && order.delivery?.stage === "delivered" ? "delivered" : order.status;
+
   return (
-    <li className="order-row">
-      <div className="order-row__head">
+    <li className={`order-row${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="order-row__head order-row__toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+      >
         <div>
           <div className="order-row__date">{dateFmt.format(new Date(order.paidAt || order.createdAt))}</div>
           <div className="order-row__id" title={order.id}>
-            Order {shortRef(order.id)}
+            Order {shortRef(order.id)} · {count} {count === 1 ? "item" : "items"}
           </div>
         </div>
-        {/* A shipped order that has arrived says "Delivered". */}
-        {(() => {
-          const shown = order.status === "shipped" && order.delivery?.stage === "delivered" ? "delivered" : order.status;
-          return <span className={`order-status order-status--${shown}`}>{STATUS_LABEL[shown] ?? shown}</span>;
-        })()}
-      </div>
-      <ul className="order-row__items">
-        {order.items.map((item) => (
-          <li key={`${item.productId}__${item.size}`}>
-            <div className="order-row__thumb">
-              {item.image ? <img src={item.image} alt="" /> : <ShortsIcon size={28} stroke={2} />}
-            </div>
-            <span>
-              {item.name} · size {item.size} × {item.qty}
+        <div className="order-row__summary">
+          <span className={`order-status order-status--${shown}`}>{STATUS_LABEL[shown] ?? shown}</span>
+          <strong className="order-row__total">{money(order.totals.total)} CAD</strong>
+          <span className="order-row__chev" aria-hidden="true" />
+        </div>
+      </button>
+
+      <div id={panelId} className="order-row__panel" inert={open ? undefined : ""}>
+        <div className="order-row__panel-inner">
+          <ul className="order-row__items">
+            {order.items.map((item) => (
+              <li key={`${item.productId}__${item.size}`}>
+                <div className="order-row__thumb">
+                  {item.image ? <img src={item.image} alt="" /> : <ShortsIcon size={28} stroke={2} />}
+                </div>
+                <span>
+                  {item.name} · size {item.size} × {item.qty}
+                </span>
+                <span>{money(item.price * item.qty)}</span>
+              </li>
+            ))}
+          </ul>
+          {/* Shipped: live delivery progress (components/OrderTracker). */}
+          <OrderTracker delivery={order.delivery} trackingUrl={order.trackingUrl} orderId={order.id} />
+          <div className="order-row__foot">
+            <span className="muted">
+              {order.shippingMethod ? `${order.shippingMethod.carrier} ${order.shippingMethod.service}`.trim() : ""}
+              {order.trackingUrl && !order.delivery && (
+                <>
+                  {order.shippingMethod ? " · " : ""}
+                  <a href={order.trackingUrl} target="_blank" rel="noreferrer">
+                    Track package
+                  </a>
+                </>
+              )}
             </span>
-            <span>{money(item.price * item.qty)}</span>
-          </li>
-        ))}
-      </ul>
-      {/* Shipped: live delivery progress (components/OrderTracker). */}
-      <OrderTracker delivery={order.delivery} trackingUrl={order.trackingUrl} orderId={order.id} />
-      <div className="order-row__foot">
-        <span className="muted">
-          {order.shippingMethod ? `${order.shippingMethod.carrier} ${order.shippingMethod.service}`.trim() : ""}
-          {order.trackingUrl && !order.delivery && (
-            <>
-              {order.shippingMethod ? " · " : ""}
-              <a href={order.trackingUrl} target="_blank" rel="noreferrer">
-                Track package
-              </a>
-            </>
-          )}
-        </span>
-        <strong>{money(order.totals.total)} CAD</strong>
+            <strong>{money(order.totals.total)} CAD</strong>
+          </div>
+        </div>
       </div>
       {action && <div className="order-row__action">{action}</div>}
       {error && <p className="account-error">{error}</p>}

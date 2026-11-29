@@ -3159,6 +3159,79 @@ tbody tr:hover {
 .order-row__foot {
   font-size: 13px;
 }
+/* Collapsible order (Account.jsx → OrderRow): the head is the toggle. */
+.order-row__toggle {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.order-row__toggle:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+}
+.order-row__summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.order-row__total {
+  font-size: 14px;
+}
+.order-row__chev {
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.order-row.is-open .order-row__chev {
+  transform: translateY(2px) rotate(-135deg);
+}
+.order-row__toggle:hover .order-row__chev {
+  border-color: var(--ink);
+}
+/* Opens like the koi meanings: grid rows 0fr → 1fr. */
+.order-row__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.order-row.is-open .order-row__panel {
+  grid-template-rows: 1fr;
+}
+.order-row__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.order-row.is-open .order-row__panel-inner {
+  opacity: 1;
+  transition-delay: 0.08s;
+}
+@media (max-width: 480px) {
+  .order-row__summary {
+    gap: 8px;
+  }
+  .order-row__total {
+    display: none; /* still in the opened order's footer */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-row__panel,
+  .order-row__panel-inner,
+  .order-row__chev {
+    transition: none;
+  }
+}
 .order-row__foot a {
   text-decoration: underline;
 }
