@@ -210,7 +210,10 @@ export default function ChatWidget() {
           </div>
 
           {conversation?.status === "needs_human" && (
-            <div className="chat-panel__notice">You're connected with our team — they'll reply here.</div>
+            <div className="chat-panel__notice">
+              You're connected with our team. No need to wait: they'll reply here
+              {user ? " and under My account → Orders → Support tickets" : ""}.
+            </div>
           )}
           {error && (
             <div className="chat-panel__notice" style={{ color: "var(--brand-red)", borderTopColor: "var(--brand-red)" }}>

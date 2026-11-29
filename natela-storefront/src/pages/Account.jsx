@@ -5,6 +5,7 @@ import { money } from "../context/CartContext";
 import { api } from "../lib/api";
 import ShortsIcon from "../components/ShortsIcon";
 import OrderTracker from "../components/OrderTracker";
+import SupportTickets from "../components/SupportTickets";
 
 /* /account — the signed-in shopper's page. A sidebar of tabs on the left,
    the chosen tab on the right, and "Delete account" in the bottom-right
@@ -122,6 +123,8 @@ function AccountPage({ user }) {
             <>
               <h2 className="h3 account-main__title">Order history</h2>
               <Orders call={call} verified={verified} />
+              {/* Open (unresolved) conversations with the team, to pick up later. */}
+              <SupportTickets call={call} />
             </>
           )}
           {tab === "subscription" && (
