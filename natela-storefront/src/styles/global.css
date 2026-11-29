@@ -3195,6 +3195,10 @@ tbody tr:hover {
   background: var(--ink);
   color: var(--brand-white);
 }
+.order-status--delivered {
+  background: #e6f2e8;
+  color: #2f6b3b;
+}
 
 .card-list {
   margin-bottom: 16px;
@@ -3944,5 +3948,170 @@ tbody tr:hover {
   }
   .hero--photo .hero__badge {
     margin-bottom: 14px;
+  }
+}
+
+/* ---------- delivery progress on an order (components/OrderTracker) ---------- */
+.order-track {
+  margin: 4px 0 14px;
+  padding: 16px 16px 14px;
+  background: var(--surface-soft);
+  border-radius: var(--radius);
+}
+.order-track__steps {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.order-track__steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--ink-muted);
+}
+/* The line into each dot from the one before it; fills in as it moves. */
+.order-track__steps li + li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+}
+.order-track__steps li.is-done::before,
+.order-track__steps li.is-current::before {
+  background: var(--brand-red);
+}
+.order-track__dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--line);
+}
+.order-track__steps li.is-done .order-track__dot {
+  background: var(--brand-red);
+  border-color: var(--brand-red);
+}
+.order-track__steps li.is-current .order-track__dot {
+  border-color: var(--brand-red);
+  animation: order-track-pulse 1.8s ease-out infinite;
+}
+.order-track__steps li:last-child.is-current .order-track__dot {
+  background: var(--brand-red);
+  animation: none;
+}
+.order-track__steps.is-problem li.is-current .order-track__dot {
+  background: #b3261e;
+  border-color: #b3261e;
+  animation: none;
+}
+@keyframes order-track-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(233, 62, 58, 0.35); }
+  70%, 100% { box-shadow: 0 0 0 8px rgba(233, 62, 58, 0); }
+}
+.order-track__steps li.is-done .order-track__label,
+.order-track__steps li.is-current .order-track__label {
+  color: var(--ink);
+  font-weight: 600;
+}
+.order-track__headline {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.order-track__headline.is-now {
+  color: var(--brand-red);
+}
+.order-track__headline.is-done {
+  color: #2f6b3b;
+}
+.order-track__headline.is-problem {
+  color: #b3261e;
+  font-weight: 500;
+  font-size: 13.5px;
+}
+.order-track__latest {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.order-track__when {
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.order-track__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.order-track__links a,
+.order-track__toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Older updates drop open (same technique as the koi meanings). */
+.order-track__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.order-track__panel.is-open {
+  grid-template-rows: 1fr;
+}
+.order-track__history {
+  min-height: 0;
+  overflow: hidden;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.order-track__history li {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.order-track__history li:first-child {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 480px) {
+  .order-track {
+    padding: 14px 12px 12px;
+  }
+  .order-track__steps li {
+    font-size: 10.5px;
+  }
+  .order-track__history li {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-track__steps li.is-current .order-track__dot {
+    animation: none;
+  }
+  .order-track__panel {
+    transition: none;
   }
 }

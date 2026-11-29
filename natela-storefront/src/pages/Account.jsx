@@ -4,6 +4,7 @@ import { authErrorMessage, isSignInCancelled, isVerified, useAuth } from "../con
 import { money } from "../context/CartContext";
 import { api } from "../lib/api";
 import ShortsIcon from "../components/ShortsIcon";
+import OrderTracker from "../components/OrderTracker";
 
 /* /account — the signed-in shopper's page. A sidebar of tabs on the left,
    the chosen tab on the right, and "Delete account" in the bottom-right
@@ -29,7 +30,7 @@ const TABS = [
   { id: "subscription", label: "Subscription" },
 ];
 
-const STATUS_LABEL = { paid: "Paid", shipped: "Shipped", cancelled: "Cancelled" };
+const STATUS_LABEL = { paid: "Paid", shipped: "Shipped", cancelled: "Cancelled", delivered: "Delivered" };
 
 // Same list as the backend's SHIPPING_COUNTRIES (order-service schemas.js).
 const COUNTRIES = [
@@ -762,7 +763,11 @@ function OrderRow({ order, action, error }) {
             Order {shortRef(order.id)}
           </div>
         </div>
-        <span className={`order-status order-status--${order.status}`}>{STATUS_LABEL[order.status] ?? order.status}</span>
+        {/* A shipped order that has arrived says "Delivered". */}
+        {(() => {
+          const shown = order.status === "shipped" && order.delivery?.stage === "delivered" ? "delivered" : order.status;
+          return <span className={`order-status order-status--${shown}`}>{STATUS_LABEL[shown] ?? shown}</span>;
+        })()}
       </div>
       <ul className="order-row__items">
         {order.items.map((item) => (
@@ -777,10 +782,12 @@ function OrderRow({ order, action, error }) {
           </li>
         ))}
       </ul>
+      {/* Shipped: live delivery progress (components/OrderTracker). */}
+      <OrderTracker delivery={order.delivery} trackingUrl={order.trackingUrl} orderId={order.id} />
       <div className="order-row__foot">
         <span className="muted">
           {order.shippingMethod ? `${order.shippingMethod.carrier} ${order.shippingMethod.service}`.trim() : ""}
-          {order.trackingUrl && (
+          {order.trackingUrl && !order.delivery && (
             <>
               {order.shippingMethod ? " · " : ""}
               <a href={order.trackingUrl} target="_blank" rel="noreferrer">
