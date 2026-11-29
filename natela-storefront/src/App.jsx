@@ -7,6 +7,7 @@ import Footer from "./components/Footer";
 import ChatWidget from "./components/ChatWidget";
 import CartDrawer from "./components/CartDrawer";
 import ConsentBanner from "./components/ConsentBanner";
+import ClaimPrompt from "./components/ClaimPrompt";
 import Store from "./pages/Store";
 import Cart from "./pages/Cart";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
@@ -57,6 +58,8 @@ function StoreLayout() {
       <ChatWidget />
       <CartDrawer />
       <ConsentBanner />
+      {/* Signed in with guest orders under this email: offer to claim them. */}
+      <ClaimPrompt />
     </div>
   );
 }

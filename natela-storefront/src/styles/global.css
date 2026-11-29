@@ -4115,3 +4115,63 @@ tbody tr:hover {
     transition: none;
   }
 }
+
+/* ---------- "bought as a guest? claim it" pop-up (components/ClaimPrompt) ---------- */
+.claim-prompt {
+  max-width: 460px;
+  padding: 30px 28px 26px;
+  animation: claim-prompt-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.claim-prompt__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.claim-prompt__title {
+  margin: 0 30px 10px 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.claim-prompt__copy {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.claim-prompt__list {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.claim-prompt__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.claim-prompt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.claim-prompt__actions .btn {
+  flex: 1 1 160px;
+  justify-content: center;
+}
+@keyframes claim-prompt-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 480px) {
+  .claim-prompt {
+    padding: 26px 18px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .claim-prompt {
+    animation: none;
+  }
+}

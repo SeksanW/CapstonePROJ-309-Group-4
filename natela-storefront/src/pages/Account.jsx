@@ -675,6 +675,13 @@ function Orders({ call, verified }) {
     };
   }, [call, verified, version]);
 
+  // Orders claimed from the sign-in pop-up (components/ClaimPrompt): reload.
+  useEffect(() => {
+    const reload = () => setVersion((v) => v + 1);
+    window.addEventListener("natela:orders-claimed", reload);
+    return () => window.removeEventListener("natela:orders-claimed", reload);
+  }, []);
+
   async function claim(order) {
     setClaiming(order.id);
     setClaimError(null);
