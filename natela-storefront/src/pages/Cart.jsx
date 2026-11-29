@@ -14,7 +14,7 @@ import ShortsIcon from "../components/ShortsIcon";
    guest with just an email, no account needed. A signed-in shopper who
    hasn't verified their email yet checks out the guest way. Either way, order-service
    prices the cart and sends the shopper to Stripe's hosted payment page.
-   Bundle discount and GST are worked out in CartContext for
+   The bundle discount is worked out in CartContext for
    display; the server recalculates them. */
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
@@ -360,10 +360,6 @@ export default function Cart() {
               <div className="summary-row">
                 <span>Shipping (worldwide)</span>
                 <span>{money(totals.shipping)}</span>
-              </div>
-              <div className="summary-row">
-                <span>Tax (GST 5%)</span>
-                <span>{money(totals.tax)}</span>
               </div>
             </div>
 

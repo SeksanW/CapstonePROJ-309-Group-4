@@ -35,8 +35,8 @@ Nothing here is a picture — every one of these does something:
   Out-of-stock sizes are disabled and struck through. Sale prices show the old
   price crossed out. Products with no reviews hide the star rating.
 - **Cart** — change quantities, remove lines, and see the $30 bundle discount
-  apply automatically once there are two items. Totals (bundle, shipping,
-  GST) recalculate live. Guest checkout only — the client does not want
+  apply automatically once there are two items. Totals (bundle and shipping)
+  recalculate live. Guest checkout only — the client does not want
   customer accounts.
 - **Admin** — add a product and it appears on the store immediately. Edit one,
   delete one, save something as a draft (drafts stay off the storefront).

@@ -17,7 +17,7 @@ const OFFER_KEY = "natela.offer";
      · Bundle deal: buy any 2 pairs, take $30 off (switched off for now,
        see BUNDLE_DEAL_ENABLED below)
      · Shipping is a flat $14, free once the order reaches $150
-     · GST 5%, prices in CAD
+     · No sales tax (GST was removed 2026-11-29), prices in CAD
 
    The totals the cart shows come from the server: every change to the
    cart asks order-service (POST /orders/quote) to price it with the
@@ -40,7 +40,6 @@ const BUNDLE_MIN_ITEMS = 2;
 const BUNDLE_DISCOUNT = 30;
 const FLAT_SHIPPING = 14;
 const FREE_SHIPPING_OVER = 150;
-const TAX_RATE = 0.05;
 const QUOTE_DELAY_MS = 300; // quick +/− clicks send one quote, not several
 const NO_PROBLEMS = [];
 
@@ -187,8 +186,8 @@ export function CartProvider({ children }) {
     const bundleDiscount = offerDiscount ? 0 : bundleDeal;
     const afterDiscount = Math.max(0, subtotal - bundleDiscount - offerDiscount);
     const shipping = count === 0 || afterDiscount >= FREE_SHIPPING_OVER ? 0 : FLAT_SHIPPING;
-    const tax = afterDiscount * TAX_RATE;
-    const total = afterDiscount + shipping + tax;
+    const tax = 0;
+    const total = afterDiscount + shipping;
 
     return {
       count,
