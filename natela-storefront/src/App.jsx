@@ -18,6 +18,7 @@ import RefundPolicy from "./pages/RefundPolicy";
 import Contact from "./pages/Contact";
 import SignIn from "./pages/SignIn";
 import Account from "./pages/Account";
+import Unsubscribe from "./pages/Unsubscribe";
 
 /* Storefront layout: header and footer around every page, plus the
    floating help/returns chat widget. The site opens straight on the
@@ -79,6 +80,7 @@ export default function App() {
         <Route path="/checkout/success" element={<CheckoutSuccess />} />
         <Route path="/account" element={<Account />} />
         <Route path="/account/sign-in" element={<SignIn />} />
+        <Route path="/unsubscribe" element={<Unsubscribe />} />
       </Route>
       <Route
         path="*"

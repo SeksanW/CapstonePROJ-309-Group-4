@@ -597,6 +597,29 @@ textarea.fld {
   align-items: center;
   gap: 13px;
 }
+/* Cart: the welcome-back discount from the abandoned-checkout email. */
+.offer-banner { margin-bottom: 24px; align-items: flex-start; }
+.offer-banner.is-applied { background: #fff4ec; border-color: var(--brand-red); }
+.offer-banner--gone { background: #fff; border-color: var(--line); font-size: 13px; color: var(--ink-soft); }
+.offer-banner__tag {
+  flex: none; padding: 6px 10px; border-radius: var(--radius); background: var(--brand-red); color: #fff;
+  font-weight: 700; font-size: 13px; white-space: nowrap;
+}
+.offer-banner__x {
+  flex: none; background: none; border: none; padding: 0 4px; font-size: 20px; line-height: 1;
+  color: var(--ink-muted); cursor: pointer;
+}
+.offer-banner__x:hover { color: var(--ink); }
+
+/* Cart: result of the "Complete your order" email link. */
+.resume-note--ok {
+  background: #f2faf3;
+  border-color: #2f8a3e;
+}
+.resume-note--info {
+  background: #fff;
+  border-color: var(--line);
+}
 .empty {
   text-align: center;
   padding: var(--space-8) var(--space-4);

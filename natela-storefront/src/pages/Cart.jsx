@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useCart, money as moneyCad, MAX_QTY_PER_LINE, BUNDLE_DEAL_ENABLED } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
@@ -31,8 +31,91 @@ function describeProblem(problem, items) {
   return `${name} is no longer available — remove it to continue.`;
 }
 
+/* The "Complete your order" link in the abandoned-checkout email opens
+   /cart?resume=<order>&t=<token>. The items still for sale are put back
+   (anything already in the cart is left as it is), then the link is
+   taken out of the address bar. */
+function useResumeLink() {
+  const { items, addItem, setOffer } = useCart();
+  const [params, setParams] = useSearchParams();
+  const [note, setNote] = useState(null); // { text, tone }
+  const done = useRef(false);
+  const id = params.get("resume");
+  const token = params.get("t");
+
+  useEffect(() => {
+    if (!id || !token || done.current) return;
+    done.current = true;
+    setNote({ text: "Bringing back your cart…", tone: "info" });
+    api(`/orders/reminders/${encodeURIComponent(id)}/${encodeURIComponent(token)}`)
+      .then(({ items: saved, soldOut, offer }) => {
+        for (const i of saved) {
+          if (items.some((x) => x.productId === i.productId && x.size === i.size)) continue;
+          addItem({ id: i.productId, name: i.name, price: i.price, sport: i.sport, image: i.image }, i.size, i.qty, { openDrawer: false });
+        }
+        // The email's discount (if any) comes with the cart.
+        if (offer) setOffer({ id, token, ...offer });
+        if (!saved.length) setNote({ text: "Sorry, everything from that cart has sold out since.", tone: "warn" });
+        else if (soldOut) setNote({ text: "Your cart is back. Some items sold out since, so they aren't included.", tone: "ok" });
+        else setNote({ text: "Your cart is back, right where you left it.", tone: "ok" });
+      })
+      .catch(() => setNote({ text: "That link has expired. Your cart is shown as it is.", tone: "warn" }))
+      .finally(() => setParams({}, { replace: true }));
+    // Runs once per link; `items` is only read to skip lines already there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, token]);
+
+  if (!note) return null;
+  return (
+    <div className={`notice resume-note resume-note--${note.tone}`} role="status" style={{ marginBottom: 24 }}>
+      {note.text}
+    </div>
+  );
+}
+
+/* "30% off" / "$15 off". */
+const offerLabel = (o) => (o.kind === "percent" ? `${o.value}% off` : `$${o.value} off`);
+const offerEnds = (o) => new Date(o.expiresAt).toLocaleDateString("en-CA", { month: "long", day: "numeric" });
+
+/* The welcome-back discount from the email: applied, or how many more
+   pairs it needs. Also says when one was dropped (expired, used). */
+function OfferBanner() {
+  const { offer, clearOffer, offerNotice, dismissOfferNotice } = useCart();
+  if (!offer && !offerNotice) return null;
+  if (!offer) {
+    return (
+      <div className="notice offer-banner offer-banner--gone" role="status">
+        <div style={{ flex: 1 }}>{offerNotice}, so it's been removed from your cart.</div>
+        <button className="offer-banner__x" onClick={dismissOfferNotice} aria-label="Dismiss">
+          ×
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={`notice offer-banner${offer.applied ? " is-applied" : ""}`} role="status">
+      <div className="offer-banner__tag">{offerLabel(offer)}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600 }}>
+          {offer.applied
+            ? "Your welcome-back discount is applied"
+            : `Add ${offer.missingPairs} more ${offer.missingPairs === 1 ? "pair" : "pairs"} to get your discount`}
+        </div>
+        <div style={{ fontSize: 12.5, color: "var(--ink-muted)" }}>
+          From our email: {offerLabel(offer)} {offer.minPairs > 1 ? `${offer.minPairs}+ pairs` : "your order"}, until {offerEnds(offer)}. Checkout with the
+          same email it was sent to.
+        </div>
+      </div>
+      <button className="offer-banner__x" onClick={clearOffer} aria-label="Remove discount" title="Remove discount">
+        ×
+      </button>
+    </div>
+  );
+}
+
 export default function Cart() {
-  const { items, removeItem, setQty, totals, checkingPrices, cartProblems } = useCart();
+  const { items, removeItem, setQty, totals, checkingPrices, cartProblems, offer, clearOffer } = useCart();
+  const resumeNote = useResumeLink();
   const { money, currency, ratesDate } = useCurrency();
   const { products } = useProducts();
   const { user, ready } = useAuth();
@@ -66,13 +149,21 @@ export default function Cart() {
         body: {
           items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
           ...(!accountCheckout && { guestEmail: guestEmail.trim() }),
+          ...(offer && { offer: { id: offer.id, token: offer.token } }),
           analyticsSessionId: visitId(),
         },
       });
       track("checkout_start", { orderId, value: totals.total });
       window.location.assign(url); // Stripe's payment page
     } catch (err) {
-      setCheckoutError(err);
+      // The discount can't be used (wrong email, expired…): say why and
+      // drop it, so the next try shows the real total.
+      if (err.details?.[0]?.reason === "offer") {
+        clearOffer();
+        setCheckoutError({ status: err.status, message: `${err.message}. It's been removed; check your total and try again.` });
+      } else {
+        setCheckoutError(err);
+      }
       setCheckingOut(false);
     }
   }
@@ -91,6 +182,7 @@ export default function Cart() {
         <h1 className="h1" style={{ fontSize: "2rem", marginBottom: 8 }}>
           Your cart
         </h1>
+        {resumeNote}
         <div className="panel empty" style={{ marginTop: 32 }}>
           <div style={{ marginBottom: 18, display: "flex", justifyContent: "center" }}>
             <ShortsIcon size={64} />
@@ -118,6 +210,8 @@ export default function Cart() {
         {totals.count} {totals.count === 1 ? "item" : "items"} · prices in
         Canadian dollars
       </p>
+      {resumeNote}
+      <OfferBanner />
 
       <div className="cart-split">
         {/* ---------- LEFT: ITEMS ---------- */}
@@ -255,6 +349,12 @@ export default function Cart() {
                   <span style={{ fontWeight: 500 }}>
                     −{money(totals.bundleDiscount)}
                   </span>
+                </div>
+              )}
+              {totals.offerDiscount > 0 && (
+                <div className="summary-row" style={{ color: "var(--brand-red)" }}>
+                  <span>Welcome-back discount</span>
+                  <span style={{ fontWeight: 500 }}>−{money(totals.offerDiscount)}</span>
                 </div>
               )}
               <div className="summary-row">

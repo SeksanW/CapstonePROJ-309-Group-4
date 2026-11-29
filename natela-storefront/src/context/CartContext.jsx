@@ -4,6 +4,11 @@ import { track } from "../lib/analytics";
 import { api } from "../lib/api";
 
 const STORAGE_KEY = "natela.cart";
+/* The discount from an abandoned-checkout email, when the shopper came
+   back through its link: { id, token, kind, value, minPairs, expiresAt }.
+   Only the id + token go to the server, which decides whether it applies
+   (it also checks the email at checkout). */
+const OFFER_KEY = "natela.offer";
 
 /* ---------------------------------------------------------
    CartContext — the cart, and the money maths.
@@ -50,6 +55,16 @@ export function CartProvider({ children }) {
   /* Kept in the browser so it survives a refresh and the trip to
      Stripe and back. Shoppers can fill it before signing in. */
   const [items, setItems] = useState(() => load(STORAGE_KEY, []));
+  const [offer, setOffer] = useState(() => {
+    const saved = load(OFFER_KEY, null);
+    return saved && Date.parse(saved.expiresAt) > Date.now() ? saved : null;
+  });
+  // Why the offer was dropped (expired, used…), for the cart to show once.
+  const [offerNotice, setOfferNotice] = useState(null);
+
+  useEffect(() => {
+    save(OFFER_KEY, offer);
+  }, [offer]);
   // Slide-over cart (CartDrawer), opened automatically whenever something
   // is added.
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -62,7 +77,7 @@ export function CartProvider({ children }) {
      `key` says which cart it priced, so an answer for an older cart is
      never shown against a newer one. */
   const [quote, setQuote] = useState(null);
-  const linesKey = JSON.stringify(items.map((i) => [i.productId, i.size, i.qty]));
+  const linesKey = JSON.stringify([items.map((i) => [i.productId, i.size, i.qty]), offer?.token ?? null]);
 
   useEffect(() => {
     if (items.length === 0) {
@@ -73,10 +88,20 @@ export function CartProvider({ children }) {
     const timer = setTimeout(() => {
       api("/orders/quote", {
         method: "POST",
-        body: { items: items.map(({ productId, size, qty }) => ({ productId, size, qty })) },
+        body: {
+          items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
+          ...(offer && { offer: { id: offer.id, token: offer.token } }),
+        },
       })
         .then((data) => {
-          if (!cancelled) setQuote({ key: linesKey, totals: data.totals, problems: [] });
+          if (cancelled) return;
+          // The server says the offer can't be used any more: drop it.
+          if (data.offer && !data.offer.valid) {
+            setOffer(null);
+            setOfferNotice(data.offer.problem);
+            return;
+          }
+          setQuote({ key: linesKey, totals: data.totals, problems: [], offer: data.offer ?? null });
         })
         .catch((err) => {
           // 409 lists what can't be ordered (sold out, removed); anything
@@ -145,14 +170,22 @@ export function CartProvider({ children }) {
 
   function clear() {
     setItems([]);
+    setOffer(null);
   }
 
   /* Local estimate, same rules as order-service's pricing.js. */
   const estimate = useMemo(() => {
     const count = items.reduce((n, i) => n + i.qty, 0);
     const subtotal = items.reduce((n, i) => n + i.price * i.qty, 0);
-    const bundleDiscount = BUNDLE_DEAL_ENABLED && count >= BUNDLE_MIN_ITEMS ? BUNDLE_DISCOUNT : 0;
-    const afterDiscount = Math.max(0, subtotal - bundleDiscount);
+    const bundleDeal = BUNDLE_DEAL_ENABLED && count >= BUNDLE_MIN_ITEMS ? BUNDLE_DISCOUNT : 0;
+    // Same rule as the server: one discount, whichever is bigger.
+    const fromOffer =
+      offer && count >= offer.minPairs
+        ? Math.min(subtotal, offer.kind === "percent" ? Math.round(subtotal * offer.value) / 100 : offer.value)
+        : 0;
+    const offerDiscount = fromOffer > bundleDeal ? fromOffer : 0;
+    const bundleDiscount = offerDiscount ? 0 : bundleDeal;
+    const afterDiscount = Math.max(0, subtotal - bundleDiscount - offerDiscount);
     const shipping = count === 0 || afterDiscount >= FREE_SHIPPING_OVER ? 0 : FLAT_SHIPPING;
     const tax = afterDiscount * TAX_RATE;
     const total = afterDiscount + shipping + tax;
@@ -161,11 +194,12 @@ export function CartProvider({ children }) {
       count,
       subtotal,
       bundleDiscount,
+      offerDiscount,
       shipping,
       tax,
       total,
     };
-  }, [items]);
+  }, [items, offer]);
 
   const current = quote?.key === linesKey ? quote : null;
   const totals = current?.totals ?? estimate;
@@ -175,6 +209,15 @@ export function CartProvider({ children }) {
   const checkingPrices = items.length > 0 && !current;
   // Lines the server says can't be ordered right now (409 details).
   const cartProblems = current?.problems?.length ? current.problems : NO_PROBLEMS;
+  // The offer as the cart should show it: applied, or how many more pairs
+  // it needs (from the server's quote, or worked out locally meanwhile).
+  const offerState = offer
+    ? {
+        ...offer,
+        applied: (totals.offerDiscount || 0) > 0,
+        missingPairs: Math.max(0, offer.minPairs - totals.count),
+      }
+    : null;
 
   const value = useMemo(
     () => ({
@@ -187,13 +230,21 @@ export function CartProvider({ children }) {
       totalsFromServer,
       checkingPrices,
       cartProblems,
+      offer: offerState,
+      setOffer: (o) => {
+        setOffer(o);
+        setOfferNotice(null);
+      },
+      clearOffer: () => setOffer(null),
+      offerNotice,
+      dismissOfferNotice: () => setOfferNotice(null),
       drawerOpen,
       lastAdded,
       dismissAdded: () => setLastAdded(null),
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
     }),
-    [items, totals, totalsFromServer, checkingPrices, cartProblems, drawerOpen, lastAdded]
+    [items, totals, totalsFromServer, checkingPrices, cartProblems, offerState?.applied, offerState?.missingPairs, offer, offerNotice, drawerOpen, lastAdded]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
