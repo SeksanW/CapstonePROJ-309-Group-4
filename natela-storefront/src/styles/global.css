@@ -4419,3 +4419,11 @@ tbody tr:hover {
     transition: none;
   }
 }
+.tickets__empty {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--ink-muted);
+}

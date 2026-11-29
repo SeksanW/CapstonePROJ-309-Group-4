@@ -22,15 +22,14 @@ const when = (iso) =>
   new Date(iso).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function SupportTickets({ call }) {
-  const [tickets, setTickets] = useState([]);
+  const [tickets, setTickets] = useState(null); // null while loading
   const [openId, setOpenId] = useState(null);
 
   const load = useCallback(() => {
     call("/chat/tickets")
       .then((list) => setTickets(list || []))
-      .catch(() => {
-        /* the rest of the page still works */
-      });
+      // Couldn't load: show the empty state rather than "Loading…" forever.
+      .catch(() => setTickets((list) => list ?? []));
   }, [call]);
 
   useEffect(() => {
@@ -39,10 +38,10 @@ export default function SupportTickets({ call }) {
 
   // Opened from the "we've replied" email (…#support-tickets): scroll here.
   useEffect(() => {
-    if (tickets.length && window.location.hash === "#support-tickets") {
+    if (tickets?.length && window.location.hash === "#support-tickets") {
       document.getElementById("support-tickets")?.scrollIntoView({ block: "start" });
     }
-  }, [tickets.length]);
+  }, [tickets?.length]);
 
   // While a ticket is open, check for the team's reply now and then.
   useEffect(() => {
@@ -54,12 +53,10 @@ export default function SupportTickets({ call }) {
   function updated(conversation) {
     setTickets((list) =>
       conversation.status === "needs_human"
-        ? list.map((t) => (t.id === conversation.id ? { ...t, ...conversation } : t))
-        : list.filter((t) => t.id !== conversation.id)
+        ? (list || []).map((t) => (t.id === conversation.id ? { ...t, ...conversation } : t))
+        : (list || []).filter((t) => t.id !== conversation.id)
     );
   }
-
-  if (!tickets.length) return null;
 
   return (
     <section className="account-section tickets" id="support-tickets">
@@ -70,6 +67,14 @@ export default function SupportTickets({ call }) {
         Questions you've passed to our team. No need to wait around: we'll email you when we reply, and you can
         answer here anytime. A ticket disappears once it's resolved.
       </p>
+      {tickets === null ? (
+        <p className="muted">Loading…</p>
+      ) : tickets.length === 0 ? (
+        <p className="tickets__empty">
+          No open support tickets. If you ask our chat assistant something it needs our team for (like a return),
+          it'll show up here.
+        </p>
+      ) : (
       <ul className="ticket-list">
         {tickets.map((t) => (
           <Ticket
@@ -82,6 +87,7 @@ export default function SupportTickets({ call }) {
           />
         ))}
       </ul>
+      )}
     </section>
   );
 }

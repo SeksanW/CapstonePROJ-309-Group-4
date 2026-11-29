@@ -46,9 +46,13 @@ export default function ChatWidget() {
   const bodyRef = useRef(null);
   const sessionId = useRef(getSessionId()).current;
 
+  // The browser's chat id goes along even when signed in, so a chat
+  // started signed out stays reachable and joins the account (it then
+  // shows under My account → Orders → Support tickets).
   async function authOptions() {
-    if (user) return { token: await user.getIdToken() };
-    return { headers: { "X-Session-Id": sessionId } };
+    const headers = { "X-Session-Id": sessionId };
+    if (user) return { token: await user.getIdToken(), headers };
+    return { headers };
   }
 
   async function ensureConversation() {
