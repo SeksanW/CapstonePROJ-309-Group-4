@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import CartSizePicker from "../components/CartSizePicker";
 import { useCart, money as moneyCad, MAX_QTY_PER_LINE, BUNDLE_DEAL_ENABLED } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
@@ -315,7 +316,12 @@ export default function Cart() {
                   </span>
                 </div>
                 <div style={{ fontSize: 13, color: "var(--ink-muted)", marginBottom: "auto" }}>
-                  Size {item.size} · {item.sport}
+                  {item.sport}
+                </div>
+
+                {/* Change the size here, just above the quantity. */}
+                <div style={{ marginTop: 14 }}>
+                  <CartSizePicker item={item} />
                 </div>
 
                 <div
@@ -323,7 +329,7 @@ export default function Cart() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    marginTop: 16,
+                    marginTop: 12,
                     gap: 12,
                     flexWrap: "wrap",
                   }}

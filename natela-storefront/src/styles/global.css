@@ -4465,3 +4465,20 @@ tbody tr:hover {
 .promo-applied__code { letter-spacing: 0.04em; }
 .promo-applied__label { color: var(--ink-soft); }
 .promo-applied__note { margin-top: 2px; font-size: 12.5px; color: var(--ink-soft); }
+
+/* ---------- cart: size picker above the quantity (components/CartSizePicker) ---------- */
+.cart-sizes { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.cart-sizes__label { font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-right: 4px; }
+.cart-sizes__btn {
+  min-width: 36px; height: 30px; padding: 0 8px;
+  border: 1px solid #ddddda; border-radius: var(--radius); background: #fff;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.cart-sizes__btn:hover:not(:disabled):not(.is-on) { border-color: var(--ink); }
+.cart-sizes__btn.is-on { background: var(--ink); border-color: var(--ink); color: #fff; cursor: default; }
+.cart-sizes__btn.is-soldout { color: var(--ink-faint); text-decoration: line-through; cursor: not-allowed; background: var(--surface-grey); }
+.cart-sizes__btn:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
+.cart-sizes--compact { gap: 4px; }
+.cart-sizes--compact .cart-sizes__label { font-size: 11px; }
+.cart-sizes--compact .cart-sizes__btn { min-width: 30px; height: 26px; padding: 0 6px; font-size: 11.5px; }

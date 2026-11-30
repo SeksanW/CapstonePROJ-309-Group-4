@@ -191,6 +191,25 @@ export function CartProvider({ children }) {
     setItems((prev) => prev.map((i) => (i.key === key ? { ...i, qty: capped } : i)));
   }
 
+  /* A different size for a cart line (the size picker in the cart). It
+     keeps its place in the list; if that size is already in the cart the
+     two lines become one. `stock` (if known) caps the quantity. */
+  function changeSize(key, size, stock) {
+    setItems((prev) => {
+      const line = prev.find((i) => i.key === key);
+      if (!line || line.size === size) return prev;
+      const newKey = lineKey(line.productId, size);
+      const cap = (q) => Math.max(1, Math.min(MAX_QTY_PER_LINE, stock > 0 ? stock : MAX_QTY_PER_LINE, q));
+      const existing = prev.find((i) => i.key === newKey);
+      if (existing) {
+        return prev
+          .filter((i) => i.key !== key)
+          .map((i) => (i.key === newKey ? { ...i, qty: cap(i.qty + line.qty) } : i));
+      }
+      return prev.map((i) => (i.key === key ? { ...i, key: newKey, size, qty: cap(i.qty) } : i));
+    });
+  }
+
   function clear() {
     setItems([]);
     setOffer(null);
@@ -268,6 +287,7 @@ export function CartProvider({ children }) {
       addItem,
       removeItem,
       setQty,
+      changeSize,
       clear,
       totals,
       totalsFromServer,

@@ -4,6 +4,7 @@ import { useCart } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import ShortsIcon from "./ShortsIcon";
 import BuyAnotherSize from "./BuyAnotherSize";
+import CartSizePicker from "./CartSizePicker";
 
 /* The slide-over cart preview that opens automatically whenever something
    is added to the cart (see CartContext's addItem). "Checkout" below just
@@ -108,8 +109,9 @@ export default function CartDrawer() {
                       {money(item.price * item.qty)}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: "var(--ink-muted)", marginBottom: "auto" }}>
-                    Size {item.size}
+                  {/* Change the size here, just above the quantity. */}
+                  <div style={{ marginTop: 8, marginBottom: "auto" }}>
+                    <CartSizePicker item={item} compact />
                   </div>
                   <div
                     style={{
