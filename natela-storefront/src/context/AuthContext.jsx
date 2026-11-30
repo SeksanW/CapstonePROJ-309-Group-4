@@ -110,7 +110,8 @@ export function AuthProvider({ children }) {
           throw err;
         }
       },
-
+      
+      //
       signInWithEmail: async (email, password) => {
         const { user: signedIn } = await signInWithEmailAndPassword(auth, email.trim(), password);
         const pending = pendingRef.current;
