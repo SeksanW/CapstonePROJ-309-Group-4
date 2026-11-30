@@ -1,0 +1,27 @@
+# Checks the storefront still builds (vite build) on each push to main and
+# each pull request. Catches broken imports, JSX typos, missing packages and
+# file-name case mismatches (Linux is case-sensitive, Windows isn't).
+# No secrets: the VITE_* settings are only needed at runtime, not to compile.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: natela-storefront
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: natela-storefront/package-lock.json
+      - run: npm ci
+      - run: npm run build
