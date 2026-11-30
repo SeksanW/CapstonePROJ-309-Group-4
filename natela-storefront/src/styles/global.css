@@ -4272,11 +4272,9 @@ tbody tr:hover {
   }
 }
 
-/* ---------- support tickets under My account → Orders (components/SupportTickets) ---------- */
+/* ---------- My account → Support tickets tab (components/SupportTickets) ---------- */
 .tickets {
-  margin-top: 28px;
-  border-top: 1px solid var(--line);
-  border-bottom: none;
+  padding-top: 6px;
 }
 .ticket-list {
   list-style: none;
@@ -4450,3 +4448,20 @@ tbody tr:hover {
   font-size: 13px;
   color: var(--ink-muted);
 }
+
+/* ---------- cart: promo code (pages/Cart.jsx PromoField) ---------- */
+.promo-form { margin-bottom: 18px; }
+.promo-form__label { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px; }
+.promo-form__row { display: flex; gap: 8px; }
+.promo-form__row .fld { flex: 1; min-width: 0; text-transform: uppercase; }
+.promo-form__row .fld::placeholder { text-transform: none; }
+.promo-form__error { margin-top: 6px; font-size: 13px; color: var(--brand-red); }
+.promo-applied {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  margin-bottom: 18px; padding: 10px 12px; border: 1px dashed var(--line); background: var(--surface-grey, #f6f6f3);
+  font-size: 14px;
+}
+.promo-applied.is-on { border-color: var(--brand-red); }
+.promo-applied__code { letter-spacing: 0.04em; }
+.promo-applied__label { color: var(--ink-soft); }
+.promo-applied__note { margin-top: 2px; font-size: 12.5px; color: var(--ink-soft); }

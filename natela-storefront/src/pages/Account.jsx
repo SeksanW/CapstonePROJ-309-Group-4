@@ -14,7 +14,9 @@ import SupportTickets from "../components/SupportTickets";
      Account information   email, name, phone (optional), saved addresses,
                          saved cards
      Order history         every past order
-     Subscription          the Fight Card (newsletter) on or off; the same
+     Support tickets       open conversations with the team (components/
+                           SupportTickets); the "we've replied" email links here
+     Subscription         the Fight Card (newsletter) on or off; the same
                            list the footer's "Join Our Fight Card" adds to
 
    The tab is in the URL (?tab=orders), so it survives a refresh and can be
@@ -28,6 +30,7 @@ import SupportTickets from "../components/SupportTickets";
 const TABS = [
   { id: "info", label: "Account information" },
   { id: "orders", label: "Order history" },
+  { id: "support", label: "Support tickets" },
   { id: "subscription", label: "Subscription" },
 ];
 
@@ -62,7 +65,10 @@ function AccountPage({ user }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const verified = isVerified(user);
-  const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "info";
+  // Older "we've replied" emails linked to ?tab=orders#support-tickets.
+  const legacySupport = params.get("tab") === "orders" && window.location.hash === "#support-tickets";
+  const asked = legacySupport ? "support" : params.get("tab");
+  const tab = TABS.some((t) => t.id === asked) ? asked : "info";
 
   // Shared by every tab: a call to the backend as this shopper.
   const call = useCallback(
@@ -123,6 +129,11 @@ function AccountPage({ user }) {
             <>
               <h2 className="h3 account-main__title">Order history</h2>
               <Orders call={call} verified={verified} />
+            </>
+          )}
+          {tab === "support" && (
+            <>
+              <h2 className="h3 account-main__title">Support tickets</h2>
               {/* Open (unresolved) conversations with the team, to pick up later. */}
               <SupportTickets call={call} />
             </>

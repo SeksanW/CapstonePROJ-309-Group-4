@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 import { Routes, Route, Outlet, useLocation, useNavigationType } from "react-router-dom";
-import { track } from "./lib/analytics";
+import { track, captureEmailClick } from "./lib/analytics";
 import { usePageContent } from "./context/PageContentContext";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -46,6 +46,8 @@ function StoreLayout() {
   }, [pathname, navType]);
   useEffect(() => {
     track("page_view");
+    // Arrived from a marketing email link (?mk=): count the click.
+    captureEmailClick();
   }, [pathname]);
 
   return (

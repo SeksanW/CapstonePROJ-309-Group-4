@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useProducts } from "../context/ProductsContext";
 import { useCart, MAX_QTY_PER_LINE } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
@@ -24,6 +24,9 @@ const LOW_STOCK = 5; // show "Low stock" at or below this many in the chosen siz
 
 export default function Product() {
   const { id } = useParams();
+  // ?size=M (the back-in-stock email's link) picks that size.
+  const [params] = useSearchParams();
+  const linkedSize = SIZES.includes(params.get("size")) ? params.get("size") : null;
   const navigate = useNavigate();
   const { products, loading } = useProducts();
   const { addItem, openDrawer } = useCart();
@@ -52,7 +55,7 @@ export default function Product() {
   // New product → start fresh, at the top of the page.
   useEffect(() => {
     setPhoto(0);
-    setSize(null);
+    setSize(linkedSize);
     setQty(1);
     setAddState("idle");
     window.scrollTo(0, 0);
@@ -333,7 +336,7 @@ export default function Product() {
 
           {/* Sold out (this size, or every size): the Fight Card / account
               prompt goes where the low-stock warning would. */}
-          {(sizeSoldOut || (soldOut && !size)) && <RestockNotice size={size} />}
+          {(sizeSoldOut || (soldOut && !size)) && <RestockNotice key={`${product.id}-${size}`} productId={product.id} size={size} />}
 
           <button
             type="button"

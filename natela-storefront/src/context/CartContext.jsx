@@ -9,6 +9,10 @@ const STORAGE_KEY = "natela.cart";
    Only the id + token go to the server, which decides whether it applies
    (it also checks the email at checkout). */
 const OFFER_KEY = "natela.offer";
+/* A promo code typed in the cart: { code } at first, then filled in from
+   the server's answer { kind, value, minSubtotal, description, endsOn }.
+   The server checks it on every quote and again at checkout. */
+const PROMO_KEY = "natela.promo";
 
 /* ---------------------------------------------------------
    CartContext — the cart, and the money maths.
@@ -18,6 +22,8 @@ const OFFER_KEY = "natela.offer";
        see BUNDLE_DEAL_ENABLED below)
      · Shipping is a flat $14, free once the order reaches $150
      · No sales tax (GST was removed 2026-11-29), prices in CAD
+     · A promo code (dated, set by the owners) or an email offer: only
+       the biggest discount applies, the same as the server
 
    The totals the cart shows come from the server: every change to the
    cart asks order-service (POST /orders/quote) to price it with the
@@ -60,6 +66,13 @@ export function CartProvider({ children }) {
   });
   // Why the offer was dropped (expired, used…), for the cart to show once.
   const [offerNotice, setOfferNotice] = useState(null);
+  const [promo, setPromo] = useState(() => load(PROMO_KEY, null));
+  // Why a promo code was refused ("That promo code has expired"…).
+  const [promoError, setPromoError] = useState(null);
+
+  useEffect(() => {
+    save(PROMO_KEY, promo);
+  }, [promo]);
 
   useEffect(() => {
     save(OFFER_KEY, offer);
@@ -76,7 +89,7 @@ export function CartProvider({ children }) {
      `key` says which cart it priced, so an answer for an older cart is
      never shown against a newer one. */
   const [quote, setQuote] = useState(null);
-  const linesKey = JSON.stringify([items.map((i) => [i.productId, i.size, i.qty]), offer?.token ?? null]);
+  const linesKey = JSON.stringify([items.map((i) => [i.productId, i.size, i.qty]), offer?.token ?? null, promo?.code ?? null]);
 
   useEffect(() => {
     if (items.length === 0) {
@@ -90,6 +103,7 @@ export function CartProvider({ children }) {
         body: {
           items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
           ...(offer && { offer: { id: offer.id, token: offer.token } }),
+          ...(promo && { promoCode: promo.code }),
         },
       })
         .then((data) => {
@@ -100,7 +114,17 @@ export function CartProvider({ children }) {
             setOfferNotice(data.offer.problem);
             return;
           }
-          setQuote({ key: linesKey, totals: data.totals, problems: [], offer: data.offer ?? null });
+          // Same for a promo code that isn't valid (or not right now).
+          if (data.promo && !data.promo.valid) {
+            setPromo(null);
+            setPromoError(data.promo.problem);
+            return;
+          }
+          if (data.promo) {
+            const { code, kind, value, minSubtotal, description, endsOn } = data.promo;
+            setPromo((p) => (p?.code === code ? { code, kind, value, minSubtotal, description, endsOn } : p));
+          }
+          setQuote({ key: linesKey, totals: data.totals, problems: [], offer: data.offer ?? null, promo: data.promo ?? null });
         })
         .catch((err) => {
           // 409 lists what can't be ordered (sold out, removed); anything
@@ -170,6 +194,7 @@ export function CartProvider({ children }) {
   function clear() {
     setItems([]);
     setOffer(null);
+    setPromo(null);
   }
 
   /* Local estimate, same rules as order-service's pricing.js. */
@@ -182,9 +207,18 @@ export function CartProvider({ children }) {
       offer && count >= offer.minPairs
         ? Math.min(subtotal, offer.kind === "percent" ? Math.round(subtotal * offer.value) / 100 : offer.value)
         : 0;
-    const offerDiscount = fromOffer > bundleDeal ? fromOffer : 0;
-    const bundleDiscount = offerDiscount ? 0 : bundleDeal;
-    const afterDiscount = Math.max(0, subtotal - bundleDiscount - offerDiscount);
+    // A promo code the server has already checked (kind/value known).
+    const fromPromo =
+      promo?.kind && subtotal > 0 && subtotal >= (promo.minSubtotal || 0)
+        ? Math.min(subtotal, promo.kind === "percent" ? Math.round(subtotal * promo.value) / 100 : promo.value)
+        : 0;
+    const options = { offer: fromOffer, promo: fromPromo, bundle: bundleDeal };
+    const best = Object.keys(options).reduce((a, b) => (options[b] > options[a] ? b : a));
+    const pick = (k) => (best === k && options[k] > 0 ? options[k] : 0);
+    const offerDiscount = pick("offer");
+    const promoDiscount = pick("promo");
+    const bundleDiscount = pick("bundle");
+    const afterDiscount = Math.max(0, subtotal - bundleDiscount - offerDiscount - promoDiscount);
     const shipping = count === 0 || afterDiscount >= FREE_SHIPPING_OVER ? 0 : FLAT_SHIPPING;
     const tax = 0;
     const total = afterDiscount + shipping;
@@ -194,11 +228,12 @@ export function CartProvider({ children }) {
       subtotal,
       bundleDiscount,
       offerDiscount,
+      promoDiscount,
       shipping,
       tax,
       total,
     };
-  }, [items, offer]);
+  }, [items, offer, promo]);
 
   const current = quote?.key === linesKey ? quote : null;
   const totals = current?.totals ?? estimate;
@@ -215,6 +250,15 @@ export function CartProvider({ children }) {
         ...offer,
         applied: (totals.offerDiscount || 0) > 0,
         missingPairs: Math.max(0, offer.minPairs - totals.count),
+      }
+    : null;
+  // The promo code as the cart shows it: applied, or why not yet.
+  const promoState = promo
+    ? {
+        ...promo,
+        checked: Boolean(promo.kind),
+        applied: (totals.promoDiscount || 0) > 0,
+        spendMore: promo.kind ? Math.max(0, (promo.minSubtotal || 0) - totals.subtotal) : 0,
       }
     : null;
 
@@ -237,13 +281,21 @@ export function CartProvider({ children }) {
       clearOffer: () => setOffer(null),
       offerNotice,
       dismissOfferNotice: () => setOfferNotice(null),
+      promo: promoState,
+      applyPromo: (code) => {
+        setPromo({ code: String(code).trim().toUpperCase() });
+        setPromoError(null);
+      },
+      removePromo: () => setPromo(null),
+      promoError,
+      setPromoError,
       drawerOpen,
       lastAdded,
       dismissAdded: () => setLastAdded(null),
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
     }),
-    [items, totals, totalsFromServer, checkingPrices, cartProblems, offerState?.applied, offerState?.missingPairs, offer, offerNotice, drawerOpen, lastAdded]
+    [items, totals, totalsFromServer, checkingPrices, cartProblems, offerState?.applied, offerState?.missingPairs, offer, offerNotice, promo, promoState?.applied, promoState?.spendMore, promoError, drawerOpen, lastAdded]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -80,3 +80,49 @@ export function track(type, extra = {}) {
     /* never let analytics break the shop */
   }
 }
+
+/* ---------- marketing email links ----------
+   Links in our marketing emails carry ?mk=<workflow>.<ref>.<link>
+   (order-service marketing.js). On arrival the click is recorded once per
+   visit, and the tag is kept for 7 days so a purchase in that time counts
+   for the email that brought them (checkout sends it). Anonymous: only
+   the visit id and the tag. */
+
+const MK_KEY = "natela.mk";
+const MK_DAYS = 7;
+const MK_RE = /^(reminder|drop|restock)\.[A-Za-z0-9_-]{1,64}\.[a-z0-9-]{1,32}$/;
+
+export function captureEmailClick(search = window.location.search) {
+  try {
+    const mk = new URLSearchParams(search).get("mk");
+    if (!mk || !MK_RE.test(mk)) return;
+    localStorage.setItem(MK_KEY, JSON.stringify({ mk, at: Date.now() }));
+    fetch(`${API_URL}/analytics/email-click`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: visitId(), mk }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* never let analytics break the shop */
+  }
+}
+
+/* The email link they came from in the last 7 days, or undefined. */
+export function emailClick() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MK_KEY) || "null");
+    return saved && Date.now() - saved.at < MK_DAYS * 86_400_000 ? saved.mk : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/* After a paid order: that email has had its sale. */
+export function clearEmailClick() {
+  try {
+    localStorage.removeItem(MK_KEY);
+  } catch {
+    /* ignore */
+  }
+}

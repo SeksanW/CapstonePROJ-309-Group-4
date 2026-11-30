@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/* "Support tickets" under My account → Orders: conversations the chat
+/* My account → Support tickets (its own tab): conversations the chat
    assistant handed to the team that aren't resolved yet
    (GET /chat/tickets). The shopper doesn't have to wait in the chat for
    an answer: they can come back here anytime to read the reply and
@@ -36,13 +36,6 @@ export default function SupportTickets({ call }) {
     load();
   }, [load]);
 
-  // Opened from the "we've replied" email (…#support-tickets): scroll here.
-  useEffect(() => {
-    if (tickets?.length && window.location.hash === "#support-tickets") {
-      document.getElementById("support-tickets")?.scrollIntoView({ block: "start" });
-    }
-  }, [tickets?.length]);
-
   // While a ticket is open, check for the team's reply now and then.
   useEffect(() => {
     if (!openId) return undefined;
@@ -59,10 +52,7 @@ export default function SupportTickets({ call }) {
   }
 
   return (
-    <section className="account-section tickets" id="support-tickets">
-      <div className="account-section__head">
-        <h3>Support tickets</h3>
-      </div>
+    <section className="tickets" id="support-tickets">
       <p className="account-copy">
         Questions you've passed to our team. No need to wait around: we'll email you when we reply, and you can
         answer here anytime. A ticket disappears once it's resolved.

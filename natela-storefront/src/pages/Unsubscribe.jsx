@@ -3,12 +3,14 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 
 /* /unsubscribe — the "Unsubscribe" link at the bottom of our marketing
-   emails (backend: order-service). Two kinds:
+   emails (backend: order-service). Three kinds:
 
      ?order=<id>&t=<token>                       the abandoned-checkout
                                                  reminder (cart-reminders.js)
      ?list=fightcard&email=<email>&t=<token>     Sales & drops emails to the
                                                  Fight Card (campaigns.js)
+     ?restock=<alert id>&t=<token>               one back-in-stock alert
+                                                 (restock-alerts.js)
 
    A button rather than unsubscribing on page load, so an email scanner
    opening the link can't unsubscribe someone by accident. */
@@ -18,6 +20,11 @@ const KINDS = {
     title: "Cart reminder emails",
     ask: 'Stop the "you left something behind" emails we send when a checkout isn\'t finished?',
     done: (who) => <>You're unsubscribed. We won't send {who} any more reminders about carts left behind.</>,
+  },
+  restock: {
+    title: "Back-in-stock alert",
+    ask: "Stop this alert? We won't email you when this item is back in stock.",
+    done: (who) => <>Alert stopped. We won't email {who} about this item coming back.</>,
   },
   fightcard: {
     title: "The Fight Card",
@@ -29,7 +36,8 @@ const KINDS = {
 export default function Unsubscribe() {
   const [params] = useSearchParams();
   const token = params.get("t");
-  const kind = params.get("list") === "fightcard" ? "fightcard" : "reminder";
+  const kind = params.get("list") === "fightcard" ? "fightcard" : params.get("restock") ? "restock" : "reminder";
+  const restock = params.get("restock");
   const order = params.get("order");
   const listEmail = params.get("email");
   const [state, setState] = useState("ready"); // ready | working | done | error
@@ -42,6 +50,8 @@ export default function Unsubscribe() {
       const res =
         kind === "fightcard"
           ? await api("/newsletter/unsubscribe", { method: "POST", body: { email: listEmail, token } })
+          : kind === "restock"
+          ? await api(`/restock-alerts/${encodeURIComponent(restock)}/${encodeURIComponent(token)}/stop`, { method: "POST" })
           : await api(`/orders/reminders/${encodeURIComponent(order)}/${encodeURIComponent(token)}/unsubscribe`, { method: "POST" });
       setEmail(res.email || "");
       setState("done");
@@ -50,7 +60,7 @@ export default function Unsubscribe() {
     }
   }
 
-  const valid = Boolean(token && (kind === "fightcard" ? listEmail : order));
+  const valid = Boolean(token && (kind === "fightcard" ? listEmail : kind === "restock" ? restock : order));
   return (
     <div className="page" style={{ paddingBlock: 64, maxWidth: 560 }}>
       <h1 className="h1" style={{ fontSize: "2rem", marginBottom: 12 }}>
@@ -76,7 +86,7 @@ export default function Unsubscribe() {
             {k.ask}
           </p>
           <button className="btn btn--grad" onClick={unsubscribe} disabled={state === "working"}>
-            {state === "working" ? "Unsubscribing…" : "Unsubscribe"}
+            {state === "working" ? "One moment…" : kind === "restock" ? "Stop this alert" : "Unsubscribe"}
           </button>
         </>
       )}

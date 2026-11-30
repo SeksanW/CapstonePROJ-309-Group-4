@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useCart, money } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { track } from "../lib/analytics";
+import { track, clearEmailClick } from "../lib/analytics";
 
 /* Stripe sends the shopper here after paying, with ?session_id=cs_...
    order-service checks the payment with Stripe and marks the order
@@ -33,6 +33,7 @@ export default function CheckoutSuccess() {
         setOrder(result);
         if (result.status === "paid") {
           clear();
+          clearEmailClick();
           track("checkout_paid", { orderId: result.id, value: result.totals?.total });
         }
       })

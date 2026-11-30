@@ -5,7 +5,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
 import { useAuth, isVerified } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { track, visitId } from "../lib/analytics";
+import { track, visitId, emailClick } from "../lib/analytics";
 import ShortsIcon from "../components/ShortsIcon";
 
 /* SCRUM-5 — Cart.
@@ -113,8 +113,73 @@ function OfferBanner() {
   );
 }
 
+/* "Promo code" under the order summary: type a code, Apply. The server
+   checks it with the cart's next quote; the result shows here. */
+function PromoField() {
+  const { promo, applyPromo, removePromo, promoError, setPromoError, totals } = useCart();
+  const { money } = useCurrency();
+  const [code, setCode] = useState("");
+
+  if (promo) {
+    const label = promo.kind === "percent" ? `${promo.value}% off` : promo.kind ? `${money(promo.value)} off` : "";
+    let note;
+    if (!promo.checked) note = "Checking…";
+    else if (promo.applied) note = promo.description || `${label} applied`;
+    else if (promo.spendMore > 0) note = `Spend ${money(promo.spendMore)} more to use this code`;
+    else if (totals.offerDiscount > 0 || totals.bundleDiscount > 0) note = "You already have a bigger discount, so that one is used";
+    else note = label;
+    return (
+      <div className={`promo-applied${promo.applied ? " is-on" : ""}`} role="status">
+        <div>
+          <strong className="promo-applied__code">{promo.code}</strong>
+          {label && <span className="promo-applied__label"> · {label}</span>}
+          <div className="promo-applied__note">{note}</div>
+        </div>
+        <button type="button" className="link-btn" onClick={removePromo}>
+          Remove
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="promo-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (code.trim()) applyPromo(code);
+        setCode("");
+      }}
+    >
+      <label htmlFor="promo-code" className="promo-form__label">
+        Promo code
+      </label>
+      <div className="promo-form__row">
+        <input
+          id="promo-code"
+          className="fld"
+          value={code}
+          onChange={(e) => (setCode(e.target.value), promoError && setPromoError(null))}
+          placeholder="Enter code"
+          autoComplete="off"
+          autoCapitalize="characters"
+          maxLength={40}
+        />
+        <button type="submit" className="btn btn--outline" disabled={!code.trim()}>
+          Apply
+        </button>
+      </div>
+      {promoError && (
+        <div className="promo-form__error" role="alert">
+          {promoError}.
+        </div>
+      )}
+    </form>
+  );
+}
+
 export default function Cart() {
-  const { items, removeItem, setQty, totals, checkingPrices, cartProblems, offer, clearOffer } = useCart();
+  const { items, removeItem, setQty, totals, checkingPrices, cartProblems, offer, clearOffer, promo, removePromo, setPromoError } = useCart();
   const resumeNote = useResumeLink();
   const { money, currency, ratesDate } = useCurrency();
   const { products } = useProducts();
@@ -150,6 +215,9 @@ export default function Cart() {
           items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
           ...(!accountCheckout && { guestEmail: guestEmail.trim() }),
           ...(offer && { offer: { id: offer.id, token: offer.token } }),
+          ...(promo && { promoCode: promo.code }),
+          // The marketing email they came from, so the sale counts for it.
+          ...(emailClick() && { marketing: emailClick() }),
           analyticsSessionId: visitId(),
         },
       });
@@ -161,6 +229,11 @@ export default function Cart() {
       if (err.details?.[0]?.reason === "offer") {
         clearOffer();
         setCheckoutError({ status: err.status, message: `${err.message}. It's been removed; check your total and try again.` });
+      } else if (err.details?.[0]?.reason === "promo") {
+        // Same for a promo code (already used by this email, just ended…).
+        removePromo();
+        setPromoError(err.message);
+        setCheckoutError({ status: err.status, message: `${err.message}, so it's been removed. Check your total and try again.` });
       } else {
         setCheckoutError(err);
       }
@@ -330,6 +403,8 @@ export default function Cart() {
               Order summary
             </h2>
 
+            <PromoField />
+
             <div
               style={{
                 display: "flex",
@@ -355,6 +430,12 @@ export default function Cart() {
                 <div className="summary-row" style={{ color: "var(--brand-red)" }}>
                   <span>Welcome-back discount</span>
                   <span style={{ fontWeight: 500 }}>−{money(totals.offerDiscount)}</span>
+                </div>
+              )}
+              {totals.promoDiscount > 0 && (
+                <div className="summary-row" style={{ color: "var(--brand-red)" }}>
+                  <span>Promo code {promo?.code}</span>
+                  <span style={{ fontWeight: 500 }}>−{money(totals.promoDiscount)}</span>
                 </div>
               )}
               <div className="summary-row">
