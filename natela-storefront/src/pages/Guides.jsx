@@ -14,7 +14,7 @@ const TABS = [
   { id: "care", label: "Product care", to: "/care-guide" },
 ];
 
-const indexOf = (id) => TABS.findIndex((t) => t.id === id);
+const indexOf = (id) => TABS.findIndex((tab) => tab.id === id);
 
 export default function Guides({ tab }) {
   /* Switching tabs slides the new content in from the side of the tab
@@ -27,15 +27,15 @@ export default function Guides({ tab }) {
   return (
     <div className="page guide">
       <nav className="guide-toggle" aria-label="Size chart or product care">
-        {TABS.map((t) => (
+        {TABS.map((option) => (
           <Link
-            key={t.id}
-            to={t.to}
+            key={option.id}
+            to={option.to}
             replace
-            className={tab === t.id ? "is-active" : ""}
-            aria-current={tab === t.id ? "page" : undefined}
+            className={tab === option.id ? "is-active" : ""}
+            aria-current={tab === option.id ? "page" : undefined}
           >
-            {t.label}
+            {option.label}
           </Link>
         ))}
       </nav>

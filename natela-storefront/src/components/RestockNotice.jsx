@@ -24,8 +24,8 @@ export default function RestockNotice({ productId, size }) {
   const [state, setState] = useState("idle"); // idle | sending | done | error
   const [error, setError] = useState(null);
 
-  async function join(e) {
-    e?.preventDefault();
+  async function join(event) {
+    event?.preventDefault();
     const address = user ? user.email : email.trim();
     if (!address) return;
     setState("sending");
@@ -74,7 +74,7 @@ export default function RestockNotice({ productId, size }) {
                 placeholder="Your email"
                 autoComplete="email"
                 value={email}
-                onChange={(e) => (setEmail(e.target.value), state === "error" && setState("idle"))}
+                onChange={(event) => (setEmail(event.target.value), state === "error" && setState("idle"))}
               />
               <button type="submit" className="btn btn--dark pdp__restock-btn" disabled={state === "sending" || !email.trim()}>
                 {state === "sending" ? "Signing up…" : "Notify me"}

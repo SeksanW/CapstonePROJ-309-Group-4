@@ -110,7 +110,7 @@ export default function ChatWidget() {
     if (!preset) setInput("");
     setSending(true);
     setError(null);
-    setConversation((c) => ({ ...c, messages: [...c.messages, { role: "user", text }] }));
+    setConversation((prevConversation) => ({ ...prevConversation, messages: [...prevConversation.messages, { role: "user", text }] }));
     try {
       const updated = await api(`/chat/conversations/${conversation.id}/messages`, {
         method: "POST",
@@ -197,16 +197,16 @@ export default function ChatWidget() {
 
           <div className="chat-panel__body" ref={bodyRef}>
             {starting && <p className="muted" style={{ fontSize: 13 }}>Connecting…</p>}
-            {conversation?.messages.map((m, i) => (
-              <div key={i} className={`chat-msg chat-msg--${m.role}`}>
-                {m.text}
+            {conversation?.messages.map((message, index) => (
+              <div key={index} className={`chat-msg chat-msg--${message.role}`}>
+                {message.text}
               </div>
             ))}
-            {conversation?.status === "bot" && !conversation.messages.some((m) => m.role === "user") && (
+            {conversation?.status === "bot" && !conversation.messages.some((message) => message.role === "user") && (
               <div className="chat-presets" role="group" aria-label="Suggested questions">
-                {PRESET_QUESTIONS.map((q) => (
-                  <button key={q} type="button" className="chat-preset" onClick={() => send(q)} disabled={sending}>
-                    {q}
+                {PRESET_QUESTIONS.map((search) => (
+                  <button key={search} type="button" className="chat-preset" onClick={() => send(search)} disabled={sending}>
+                    {search}
                   </button>
                 ))}
               </div>
@@ -227,8 +227,8 @@ export default function ChatWidget() {
 
           <form
             className="chat-panel__form"
-            onSubmit={(e) => {
-              e.preventDefault();
+            onSubmit={(event) => {
+              event.preventDefault();
               send();
             }}
           >
@@ -236,7 +236,7 @@ export default function ChatWidget() {
               className="fld"
               placeholder="Ask about sizing, shipping or a return…"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(event) => setInput(event.target.value)}
               disabled={starting || sending}
             />
             <button className="btn btn--grad" type="submit" disabled={starting || sending || !input.trim()}>

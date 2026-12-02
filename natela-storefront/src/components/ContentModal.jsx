@@ -6,7 +6,7 @@ import { useEffect } from "react";
 
 export default function ContentModal({ eyebrow, heading, image, body, onClose }) {
   useEffect(() => {
-    const onKeyDown = (e) => e.key === "Escape" && onClose();
+    const onKeyDown = (event) => event.key === "Escape" && onClose();
     document.addEventListener("keydown", onKeyDown);
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -25,7 +25,7 @@ export default function ContentModal({ eyebrow, heading, image, body, onClose })
         role="dialog"
         aria-modal="true"
         aria-label={heading}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
       >
         <button className="content-modal__close" onClick={onClose} aria-label="Close">
           ×
@@ -36,8 +36,8 @@ export default function ContentModal({ eyebrow, heading, image, body, onClose })
           <h2 className="h2" style={{ marginTop: 10, marginBottom: 18 }}>
             {heading}
           </h2>
-          {paragraphs.map((para, i) => (
-            <p key={i} style={{ marginBottom: 16 }}>
+          {paragraphs.map((para, index) => (
+            <p key={index} style={{ marginBottom: 16 }}>
               {para}
             </p>
           ))}

@@ -32,7 +32,7 @@ export default function Product() {
   const { addItem, openDrawer } = useCart();
   const { money, currency } = useCurrency();
 
-  const product = products.find((p) => String(p.id) === String(id) && p.status === "live");
+  const product = products.find((candidate) => String(candidate.id) === String(id) && candidate.status === "live");
 
   const photos = useMemo(() => {
     if (!product) return [];
@@ -67,7 +67,7 @@ export default function Product() {
   /* Previous / next photo, wrapping round at either end. Used by tapping
      the left/right half of the big photo and by the ← → keys. */
   const count = photos.length;
-  const step = (dir) => setPhoto((i) => (i + dir + count) % count);
+  const step = (dir) => setPhoto((prevPhoto) => (prevPhoto + dir + count) % count);
 
   /* Swipe (finger, or drag with a mouse) across the big photo: left for
      the next photo, right for the previous one. A swipe isn't also
@@ -76,16 +76,16 @@ export default function Product() {
   const swiped = useRef(false);
   const SWIPE_PX = 40;
 
-  function onSwipeStart(e) {
+  function onSwipeStart(event) {
     swiped.current = false;
-    swipe.current = { x: e.clientX, y: e.clientY };
+    swipe.current = { x: event.clientX, y: event.clientY };
   }
-  function onSwipeEnd(e) {
+  function onSwipeEnd(event) {
     const start = swipe.current;
     swipe.current = null;
     if (!start || count < 2) return;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
     if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
       swiped.current = true;
       step(dx < 0 ? 1 : -1);
@@ -101,11 +101,11 @@ export default function Product() {
 
   useEffect(() => {
     if (count < 2) return;
-    const onKey = (e) => {
-      const tag = e.target.tagName;
+    const onKey = (event) => {
+      const tag = event.target.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-      if (e.key === "ArrowLeft") setPhoto((i) => (i - 1 + count) % count);
-      if (e.key === "ArrowRight") setPhoto((i) => (i + 1) % count);
+      if (event.key === "ArrowLeft") setPhoto((prevPhoto) => (prevPhoto - 1 + count) % count);
+      if (event.key === "ArrowRight") setPhoto((prevPhoto) => (prevPhoto + 1) % count);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -143,16 +143,16 @@ export default function Product() {
   }
 
   const onSale = product.comparePrice && product.comparePrice > product.price;
-  const stockFor = (s) => product.stock?.[s] ?? 0;
-  const soldOut = SIZES.every((s) => stockFor(s) === 0);
+  const stockFor = (sizeName) => product.stock?.[sizeName] ?? 0;
+  const soldOut = SIZES.every((eachSize) => stockFor(eachSize) === 0);
   const left = size ? stockFor(size) : null;
   const sizeSoldOut = size !== null && left === 0;
   const maxQty = size ? Math.min(MAX_QTY_PER_LINE, left) : MAX_QTY_PER_LINE;
 
-  function chooseSize(s) {
-    setSize(s);
+  function chooseSize(nextSize) {
+    setSize(nextSize);
     if (addState === "added") setAddState("idle");
-    setQty((q) => Math.max(1, Math.min(q, Math.min(MAX_QTY_PER_LINE, stockFor(s)))));
+    setQty((prevQty) => Math.max(1, Math.min(prevQty, Math.min(MAX_QTY_PER_LINE, stockFor(nextSize)))));
   }
 
   /* Adds straight away, then plays the button animation before opening
@@ -176,8 +176,8 @@ export default function Product() {
     ];
   }
 
-  function goToProducts(e) {
-    e.preventDefault();
+  function goToProducts(event) {
+    event.preventDefault();
     navigate("/");
     let tries = 0;
     const scroll = () => {
@@ -234,15 +234,15 @@ export default function Product() {
           </div>
           {photos.length > 1 && (
             <div className="pdp__thumbs" role="list" aria-label="More photos" ref={thumbsRef}>
-              {photos.map((src, i) => (
+              {photos.map((src, index) => (
                 <button
                   key={src}
                   type="button"
                   role="listitem"
-                  className={i === photo ? "is-active" : ""}
-                  aria-label={`Show photo ${i + 1} of ${photos.length}`}
-                  aria-pressed={i === photo}
-                  onClick={() => setPhoto(i)}
+                  className={index === photo ? "is-active" : ""}
+                  aria-label={`Show photo ${index + 1} of ${photos.length}`}
+                  aria-pressed={index === photo}
+                  onClick={() => setPhoto(index)}
                 >
                   <img src={src} alt="" loading="lazy" />
                 </button>
@@ -282,20 +282,20 @@ export default function Product() {
               Size{size ? `: ${size}` : ""}
             </span>
             <div className="pdp__sizes" role="group" aria-labelledby="pdp-size-label">
-              {SIZES.map((s) => {
-                const inStock = stockFor(s) > 0;
+              {SIZES.map((sizeOption) => {
+                const inStock = stockFor(sizeOption) > 0;
                 return (
                   <button
-                    key={s}
+                    key={sizeOption}
                     type="button"
                     /* Sold-out sizes stay crossed out but can be picked, to
                        show the restock notice instead of a dead end. */
-                    className={`pdp__size${size === s ? " is-selected" : ""}${inStock ? "" : " is-soldout"}`}
-                    aria-pressed={size === s}
-                    aria-label={inStock ? `Size ${s}` : `Size ${s}, sold out`}
-                    onClick={() => chooseSize(s)}
+                    className={`pdp__size${size === sizeOption ? " is-selected" : ""}${inStock ? "" : " is-soldout"}`}
+                    aria-pressed={size === sizeOption}
+                    aria-label={inStock ? `Size ${sizeOption}` : `Size ${sizeOption}, sold out`}
+                    onClick={() => chooseSize(sizeOption)}
                   >
-                    {s}
+                    {sizeOption}
                   </button>
                 );
               })}
@@ -316,11 +316,11 @@ export default function Product() {
               Quantity
             </span>
             <div className="pdp__qty" role="group" aria-labelledby="pdp-qty-label">
-              <button type="button" aria-label="One fewer" disabled={qty <= 1} onClick={() => setQty((q) => q - 1)}>
+              <button type="button" aria-label="One fewer" disabled={qty <= 1} onClick={() => setQty((prevQty) => prevQty - 1)}>
                 −
               </button>
               <span aria-live="polite">{qty}</span>
-              <button type="button" aria-label="One more" disabled={qty >= maxQty} onClick={() => setQty((q) => q + 1)}>
+              <button type="button" aria-label="One more" disabled={qty >= maxQty} onClick={() => setQty((prevQty) => prevQty + 1)}>
                 +
               </button>
             </div>

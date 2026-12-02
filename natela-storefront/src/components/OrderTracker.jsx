@@ -26,16 +26,16 @@ const dayFmt = (ymd) =>
 const when = (iso) =>
   iso ? new Date(iso).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
-function headline(d) {
-  if (d.stage === "delivered") return { text: `Delivered${d.deliveredAt ? ` ${when(d.deliveredAt)}` : ""}`, tone: "done" };
-  if (d.stage === "problem")
-    return { text: `There's a delivery issue${d.status ? `: ${d.status}` : ""}. Check the tracking link or contact us.`, tone: "problem" };
-  if (d.stage === "out_for_delivery") return { text: "Out for delivery today", tone: "now" };
-  if (d.estimate) {
-    const { from, to } = d.estimate;
+function headline(delivery) {
+  if (delivery.stage === "delivered") return { text: `Delivered${delivery.deliveredAt ? ` ${when(delivery.deliveredAt)}` : ""}`, tone: "done" };
+  if (delivery.stage === "problem")
+    return { text: `There's a delivery issue${delivery.status ? `: ${delivery.status}` : ""}. Check the tracking link or contact us.`, tone: "problem" };
+  if (delivery.stage === "out_for_delivery") return { text: "Out for delivery today", tone: "now" };
+  if (delivery.estimate) {
+    const { from, to } = delivery.estimate;
     return { text: `Arriving ${from === to ? dayFmt(from) : `${dayFmt(from)} – ${dayFmt(to)}`}`, tone: "" };
   }
-  return { text: d.stage === "in_transit" ? "On its way" : "Shipped, waiting for the first carrier scan", tone: "" };
+  return { text: delivery.stage === "in_transit" ? "On its way" : "Shipped, waiting for the first carrier scan", tone: "" };
 }
 
 export default function OrderTracker({ delivery, trackingUrl, orderId }) {
@@ -44,7 +44,7 @@ export default function OrderTracker({ delivery, trackingUrl, orderId }) {
 
   const problem = delivery.stage === "problem";
   // For a problem, show how far it got before it (any scans = in transit).
-  const reached = problem ? (delivery.checkpoints.length > 1 ? 1 : 0) : STEPS.findIndex((s) => s.id === delivery.stage);
+  const reached = problem ? (delivery.checkpoints.length > 1 ? 1 : 0) : STEPS.findIndex((step) => step.id === delivery.stage);
   const head = headline(delivery);
   const [latest, ...older] = delivery.checkpoints || [];
   const panelId = `order-track-${orderId}`;
@@ -52,14 +52,14 @@ export default function OrderTracker({ delivery, trackingUrl, orderId }) {
   return (
     <div className="order-track">
       <ol className={`order-track__steps${problem ? " is-problem" : ""}`} aria-label="Delivery progress">
-        {STEPS.map((s, i) => (
+        {STEPS.map((step, index) => (
           <li
-            key={s.id}
-            className={i < reached ? "is-done" : i === reached ? "is-current" : ""}
-            aria-current={i === reached ? "step" : undefined}
+            key={step.id}
+            className={index < reached ? "is-done" : index === reached ? "is-current" : ""}
+            aria-current={index === reached ? "step" : undefined}
           >
             <span className="order-track__dot" aria-hidden="true" />
-            <span className="order-track__label">{s.label}</span>
+            <span className="order-track__label">{step.label}</span>
           </li>
         ))}
       </ol>
@@ -82,7 +82,7 @@ export default function OrderTracker({ delivery, trackingUrl, orderId }) {
             className="order-track__toggle"
             aria-expanded={open}
             aria-controls={panelId}
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => setOpen((prevOpen) => !prevOpen)}
           >
             {open ? "Hide updates" : `See all updates (${older.length + 1})`}
           </button>
@@ -97,12 +97,12 @@ export default function OrderTracker({ delivery, trackingUrl, orderId }) {
       {older.length > 0 && (
         <div id={panelId} className={`order-track__panel${open ? " is-open" : ""}`} inert={open ? undefined : ""}>
           <ul className="order-track__history">
-            {older.map((c, i) => (
-              <li key={`${c.time}-${i}`}>
-                <span className="order-track__when">{when(c.time)}</span>
+            {older.map((checkpoint, index) => (
+              <li key={`${checkpoint.time}-${index}`}>
+                <span className="order-track__when">{when(checkpoint.time)}</span>
                 <span>
-                  {c.message}
-                  {c.location && <span className="muted"> · {c.location}</span>}
+                  {checkpoint.message}
+                  {checkpoint.location && <span className="muted"> · {checkpoint.location}</span>}
                 </span>
               </li>
             ))}

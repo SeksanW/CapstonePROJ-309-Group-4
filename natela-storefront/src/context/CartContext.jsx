@@ -89,7 +89,7 @@ export function CartProvider({ children }) {
      `key` says which cart it priced, so an answer for an older cart is
      never shown against a newer one. */
   const [quote, setQuote] = useState(null);
-  const linesKey = JSON.stringify([items.map((i) => [i.productId, i.size, i.qty]), offer?.token ?? null, promo?.code ?? null]);
+  const linesKey = JSON.stringify([items.map((item) => [item.productId, item.size, item.qty]), offer?.token ?? null, promo?.code ?? null]);
 
   useEffect(() => {
     if (items.length === 0) {
@@ -122,7 +122,7 @@ export function CartProvider({ children }) {
           }
           if (data.promo) {
             const { code, kind, value, minSubtotal, description, endsOn } = data.promo;
-            setPromo((p) => (p?.code === code ? { code, kind, value, minSubtotal, description, endsOn } : p));
+            setPromo((prevPromo) => (prevPromo?.code === code ? { code, kind, value, minSubtotal, description, endsOn } : prevPromo));
           }
           setQuote({ key: linesKey, totals: data.totals, problems: [], offer: data.offer ?? null, promo: data.promo ?? null });
         })
@@ -155,10 +155,10 @@ export function CartProvider({ children }) {
     track("add_to_cart", { productId: product.id, name: product.name, price: product.price, value: product.price * qty });
     const key = lineKey(product.id, size);
     setItems((prev) => {
-      const existing = prev.find((i) => i.key === key);
+      const existing = prev.find((item) => item.key === key);
       if (existing) {
-        return prev.map((i) =>
-          i.key === key ? { ...i, qty: Math.min(MAX_QTY_PER_LINE, i.qty + qty) } : i
+        return prev.map((item) =>
+          item.key === key ? { ...item, qty: Math.min(MAX_QTY_PER_LINE, item.qty + qty) } : item
         );
       }
       return [
@@ -182,13 +182,13 @@ export function CartProvider({ children }) {
   }
 
   function removeItem(key) {
-    setItems((prev) => prev.filter((i) => i.key !== key));
+    setItems((prev) => prev.filter((item) => item.key !== key));
   }
 
   function setQty(key, qty) {
     if (qty < 1) return removeItem(key);
     const capped = Math.min(MAX_QTY_PER_LINE, qty);
-    setItems((prev) => prev.map((i) => (i.key === key ? { ...i, qty: capped } : i)));
+    setItems((prev) => prev.map((item) => (item.key === key ? { ...item, qty: capped } : item)));
   }
 
   /* A different size for a cart line (the size picker in the cart). It
@@ -196,17 +196,17 @@ export function CartProvider({ children }) {
      two lines become one. `stock` (if known) caps the quantity. */
   function changeSize(key, size, stock) {
     setItems((prev) => {
-      const line = prev.find((i) => i.key === key);
+      const line = prev.find((item) => item.key === key);
       if (!line || line.size === size) return prev;
       const newKey = lineKey(line.productId, size);
-      const cap = (q) => Math.max(1, Math.min(MAX_QTY_PER_LINE, stock > 0 ? stock : MAX_QTY_PER_LINE, q));
-      const existing = prev.find((i) => i.key === newKey);
+      const cap = (requested) => Math.max(1, Math.min(MAX_QTY_PER_LINE, stock > 0 ? stock : MAX_QTY_PER_LINE, requested));
+      const existing = prev.find((item) => item.key === newKey);
       if (existing) {
         return prev
-          .filter((i) => i.key !== key)
-          .map((i) => (i.key === newKey ? { ...i, qty: cap(i.qty + line.qty) } : i));
+          .filter((item) => item.key !== key)
+          .map((item) => (item.key === newKey ? { ...item, qty: cap(item.qty + line.qty) } : item));
       }
-      return prev.map((i) => (i.key === key ? { ...i, key: newKey, size, qty: cap(i.qty) } : i));
+      return prev.map((item) => (item.key === key ? { ...item, key: newKey, size, qty: cap(item.qty) } : item));
     });
   }
 
@@ -218,8 +218,8 @@ export function CartProvider({ children }) {
 
   /* Local estimate, same rules as order-service's pricing.js. */
   const estimate = useMemo(() => {
-    const count = items.reduce((n, i) => n + i.qty, 0);
-    const subtotal = items.reduce((n, i) => n + i.price * i.qty, 0);
+    const count = items.reduce((sum, item) => sum + item.qty, 0);
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
     const bundleDeal = BUNDLE_DEAL_ENABLED && count >= BUNDLE_MIN_ITEMS ? BUNDLE_DISCOUNT : 0;
     // Same rule as the server: one discount, whichever is bigger.
     const fromOffer =
@@ -232,8 +232,8 @@ export function CartProvider({ children }) {
         ? Math.min(subtotal, promo.kind === "percent" ? Math.round(subtotal * promo.value) / 100 : promo.value)
         : 0;
     const options = { offer: fromOffer, promo: fromPromo, bundle: bundleDeal };
-    const best = Object.keys(options).reduce((a, b) => (options[b] > options[a] ? b : a));
-    const pick = (k) => (best === k && options[k] > 0 ? options[k] : 0);
+    const best = Object.keys(options).reduce((bestKey, candidateKey) => (options[candidateKey] > options[bestKey] ? candidateKey : bestKey));
+    const pick = (key) => (best === key && options[key] > 0 ? options[key] : 0);
     const offerDiscount = pick("offer");
     const promoDiscount = pick("promo");
     const bundleDiscount = pick("bundle");
@@ -294,8 +294,8 @@ export function CartProvider({ children }) {
       checkingPrices,
       cartProblems,
       offer: offerState,
-      setOffer: (o) => {
-        setOffer(o);
+      setOffer: (nextOffer) => {
+        setOffer(nextOffer);
         setOfferNotice(null);
       },
       clearOffer: () => setOffer(null),
@@ -328,9 +328,9 @@ export function useCart() {
 }
 
 /* Money formatter used everywhere, so CAD formatting is consistent. */
-export function money(n) {
+export function money(amount) {
   return new Intl.NumberFormat("en-CA", {
     style: "currency",
     currency: "CAD",
-  }).format(n);
+  }).format(amount);
 }

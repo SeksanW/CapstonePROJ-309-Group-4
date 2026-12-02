@@ -53,10 +53,10 @@ export function loadGA() {
   // Page views are sent by hand on each route change (it's a single-page app).
   window.gtag("config", GA_ID, { send_page_view: false });
 
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`;
-  document.head.appendChild(s);
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`;
+  document.head.appendChild(script);
 }
 
 /* The shopper's choice from the cookie banner. */

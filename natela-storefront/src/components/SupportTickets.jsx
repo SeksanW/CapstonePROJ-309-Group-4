@@ -46,8 +46,8 @@ export default function SupportTickets({ call }) {
   function updated(conversation) {
     setTickets((list) =>
       conversation.status === "needs_human"
-        ? (list || []).map((t) => (t.id === conversation.id ? { ...t, ...conversation } : t))
-        : (list || []).filter((t) => t.id !== conversation.id)
+        ? (list || []).map((ticket) => (ticket.id === conversation.id ? { ...ticket, ...conversation } : ticket))
+        : (list || []).filter((ticket) => ticket.id !== conversation.id)
     );
   }
 
@@ -66,12 +66,12 @@ export default function SupportTickets({ call }) {
         </p>
       ) : (
       <ul className="ticket-list">
-        {tickets.map((t) => (
+        {tickets.map((ticket) => (
           <Ticket
-            key={t.id}
-            ticket={t}
-            open={openId === t.id}
-            onToggle={() => setOpenId((id) => (id === t.id ? null : t.id))}
+            key={ticket.id}
+            ticket={ticket}
+            open={openId === ticket.id}
+            onToggle={() => setOpenId((id) => (id === ticket.id ? null : ticket.id))}
             call={call}
             onUpdated={updated}
           />
@@ -89,10 +89,10 @@ function Ticket({ ticket, open, onToggle, call, onUpdated }) {
   const msgsRef = useRef(null);
   const panelId = `ticket-${ticket.id}`;
 
-  const visible = ticket.messages.filter((m) => m.text);
+  const visible = ticket.messages.filter((message) => message.text);
   const last = visible[visible.length - 1];
   const replied = last?.role === "owner";
-  const firstAsk = visible.find((m) => m.role === "user");
+  const firstAsk = visible.find((message) => message.role === "user");
   const title = TOPIC[ticket.flagTopic] || "Support request";
 
   // Newest message in view when it opens or a new one arrives.
@@ -100,8 +100,8 @@ function Ticket({ ticket, open, onToggle, call, onUpdated }) {
     if (open && msgsRef.current) msgsRef.current.scrollTop = msgsRef.current.scrollHeight;
   }, [open, visible.length]);
 
-  async function send(e) {
-    e.preventDefault();
+  async function send(event) {
+    event.preventDefault();
     const text = draft.trim();
     if (!text) return;
     setSending(true);
@@ -137,10 +137,10 @@ function Ticket({ ticket, open, onToggle, call, onUpdated }) {
       <div id={panelId} className="ticket__panel" inert={open ? undefined : ""}>
         <div className="ticket__panel-inner">
           <div className="ticket__msgs" ref={msgsRef}>
-            {visible.map((m, i) => (
-              <div key={i} className={`ticket__msg ticket__msg--${m.role}`}>
-                <span className="ticket__who">{m.role === "user" ? "You" : m.role === "owner" ? "Natela Fit" : "Assistant"}</span>
-                {m.text}
+            {visible.map((message, index) => (
+              <div key={index} className={`ticket__msg ticket__msg--${message.role}`}>
+                <span className="ticket__who">{message.role === "user" ? "You" : message.role === "owner" ? "Natela Fit" : "Assistant"}</span>
+                {message.text}
               </div>
             ))}
           </div>
@@ -149,7 +149,7 @@ function Ticket({ ticket, open, onToggle, call, onUpdated }) {
               className="fld"
               placeholder="Write a reply…"
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(event) => setDraft(event.target.value)}
               disabled={sending}
               maxLength={2000}
               aria-label="Reply to this ticket"

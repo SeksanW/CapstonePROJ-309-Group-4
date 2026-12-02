@@ -74,8 +74,8 @@ export const ABOUT_DEFAULTS = {
 // Admin values win, but only when actually filled in.
 function withDefaults(saved) {
   const out = { ...ABOUT_DEFAULTS };
-  for (const [k, v] of Object.entries(saved || {})) {
-    if (typeof v === "string" && v.trim()) out[k] = v;
+  for (const [key, value] of Object.entries(saved || {})) {
+    if (typeof value === "string" && value.trim()) out[key] = value;
   }
   return out;
 }
@@ -84,8 +84,8 @@ function withDefaults(saved) {
    no "Word: description" text (e.g. the older comma-separated version). */
 const KOI_DESCRIPTIONS = Object.fromEntries(
   ABOUT_DEFAULTS.koiMeanings.split("\n").map((line) => {
-    const i = line.indexOf(":");
-    return [line.slice(0, i).trim().toLowerCase(), line.slice(i + 1).trim()];
+    const colonAt = line.indexOf(":");
+    return [line.slice(0, colonAt).trim().toLowerCase(), line.slice(colonAt + 1).trim()];
   })
 );
 
@@ -96,19 +96,19 @@ function koiMeanings(text) {
   const items = text.includes("\n") ? text.split("\n") : text.split(",");
   return items
     .map((item) => {
-      const i = item.indexOf(":");
-      const word = (i === -1 ? item : item.slice(0, i)).trim();
-      const own = i === -1 ? "" : item.slice(i + 1).trim();
+      const colonAt = item.indexOf(":");
+      const word = (colonAt === -1 ? item : item.slice(0, colonAt)).trim();
+      const own = colonAt === -1 ? "" : item.slice(colonAt + 1).trim();
       return { word, description: own || KOI_DESCRIPTIONS[word.toLowerCase()] || "" };
     })
-    .filter((m) => m.word);
+    .filter((meaning) => meaning.word);
 }
 
-const paragraphs = (text) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const paragraphs = (text) => text.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
 const withBreaks = (text) =>
-  text.split("\n").map((line, i) => (
-    <span key={i}>
-      {i > 0 && <br />}
+  text.split("\n").map((line, index) => (
+    <span key={index}>
+      {index > 0 && <br />}
       {line}
     </span>
   ));
@@ -117,13 +117,13 @@ export default function About() {
   const navigate = useNavigate();
   const { products } = useProducts();
   const { content } = usePageContent();
-  const a = useMemo(() => withDefaults(content.about), [content.about]);
-  const live = useMemo(() => products.filter((p) => p.status === "live").slice(0, 4), [products]);
+  const about = useMemo(() => withDefaults(content.about), [content.about]);
+  const live = useMemo(() => products.filter((product) => product.status === "live").slice(0, 4), [products]);
 
   const values = [1, 2, 3, 4]
-    .map((n) => ({ title: a[`value${n}Title`], text: a[`value${n}Text`] }))
-    .filter((v) => v.title || v.text);
-  const meanings = koiMeanings(a.koiMeanings);
+    .map((number) => ({ title: about[`value${number}Title`], text: about[`value${number}Text`] }))
+    .filter((brandValue) => brandValue.title || brandValue.text);
+  const meanings = koiMeanings(about.koiMeanings);
 
   // Land at the top, not wherever the previous page was scrolled to.
   useEffect(() => {
@@ -135,8 +135,8 @@ export default function About() {
      homepage would open at whatever height this page was scrolled to,
      usually the very bottom. The homepage may still be rendering, so it
      retries for a few frames. */
-  function goToHomeSection(e, id) {
-    e.preventDefault();
+  function goToHomeSection(event, id) {
+    event.preventDefault();
     navigate("/");
     let tries = 0;
     const scroll = () => {
@@ -146,23 +146,23 @@ export default function About() {
     };
     requestAnimationFrame(scroll);
   }
-  const goShop = (e) => goToHomeSection(e, "new");
+  const goShop = (event) => goToHomeSection(event, "new");
 
   return (
     <div className="about">
       {/* 1. Founders' letter */}
       <section className="page about-intro">
         <div className="about-intro__photo">
-          <img src={a.introImage} alt={a.foundersName} />
+          <img src={about.introImage} alt={about.foundersName} />
         </div>
         <div className="about-intro__text">
-          <h1 className="about-h1">{a.introHeading}</h1>
-          <p className="about-sub">{a.introSub}</p>
+          <h1 className="about-h1">{about.introHeading}</h1>
+          <p className="about-sub">{about.introSub}</p>
           <div className="about-letter">
-            {paragraphs(a.letter).map((p, i) => (
-              <p key={i}>{withBreaks(p)}</p>
+            {paragraphs(about.letter).map((paragraph, index) => (
+              <p key={index}>{withBreaks(paragraph)}</p>
             ))}
-            <p className="about-letter__sign">{withBreaks(a.signature)}</p>
+            <p className="about-letter__sign">{withBreaks(about.signature)}</p>
           </div>
         </div>
       </section>
@@ -188,22 +188,22 @@ export default function About() {
 
       {/* 3. Pull quote */}
       <section className="page about-quote">
-        <p className="about-quote__tag">{a.quoteTag}</p>
+        <p className="about-quote__tag">{about.quoteTag}</p>
         <blockquote>
-          <p>“{a.quote}”</p>
-          <footer>{a.quoteBy}</footer>
+          <p>“{about.quote}”</p>
+          <footer>{about.quoteBy}</footer>
         </blockquote>
       </section>
 
       {/* 4. Values */}
       {values.length > 0 && (
         <section className="page about-values">
-          <h2 className="about-h2">{a.valuesHeading}</h2>
+          <h2 className="about-h2">{about.valuesHeading}</h2>
           <ul>
-            {values.map((v, i) => (
-              <li key={i}>
-                <strong>{v.title}</strong>
-                <span>{v.text}</span>
+            {values.map((brandValue, index) => (
+              <li key={index}>
+                <strong>{brandValue.title}</strong>
+                <span>{brandValue.text}</span>
               </li>
             ))}
           </ul>
@@ -212,18 +212,18 @@ export default function About() {
 
       {/* 5. Photo + headline */}
       <section className="page about-split">
-        <img src={a.splitImage} alt="" />
-        <h2 className="about-display">{a.splitHeadline}</h2>
+        <img src={about.splitImage} alt="" />
+        <h2 className="about-display">{about.splitHeadline}</h2>
       </section>
 
       {/* 6. Scrolling tagline */}
-      <div className="about-marquee" aria-label={a.marquee}>
+      <div className="about-marquee" aria-label={about.marquee}>
         <div className="about-marquee__track" aria-hidden="true">
           {Array.from({ length: 2 }).map((_, half) => (
             <span key={half} className="about-marquee__half">
-              {Array.from({ length: 6 }).map((__, i) => (
-                <span key={i}>
-                  {a.marquee}
+              {Array.from({ length: 6 }).map((__, index) => (
+                <span key={index}>
+                  {about.marquee}
                   <span className="about-marquee__dot">✦</span>
                 </span>
               ))}
@@ -234,31 +234,31 @@ export default function About() {
 
       {/* 7. The design */}
       <section className="page about-design">
-        <img src={a.designImage} alt="" />
+        <img src={about.designImage} alt="" />
         <div>
-          <h2 className="about-h2">{a.designHeading}</h2>
-          {paragraphs(a.designBody).map((p, i) => (
-            <p key={i} className="about-body">
-              {withBreaks(p)}
+          <h2 className="about-h2">{about.designHeading}</h2>
+          {paragraphs(about.designBody).map((paragraph, index) => (
+            <p key={index} className="about-body">
+              {withBreaks(paragraph)}
             </p>
           ))}
           <a href="/#new" className="btn btn--grad" onClick={goShop}>
-            {a.designButton}
+            {about.designButton}
           </a>
         </div>
       </section>
 
       {/* 8. The koi's meanings */}
       <section className="page about-koi">
-        <h2 className="about-eyebrow">{a.koiHeading}</h2>
-        <p className="about-body about-koi__intro">{a.koiIntro}</p>
+        <h2 className="about-eyebrow">{about.koiHeading}</h2>
+        <p className="about-body about-koi__intro">{about.koiIntro}</p>
         <div className="about-koi__layout">
-          <img src={a.koiImage} alt="" />
+          <img src={about.koiImage} alt="" />
           {/* Each meaning drops open to show what it stands for. */}
           <ol>
-            {meanings.map(({ word, description }, i) => (
-              <li key={i}>
-                <KoiMeaning num={i + 1} word={word} description={description} />
+            {meanings.map(({ word, description }, index) => (
+              <li key={index}>
+                <KoiMeaning num={index + 1} word={word} description={description} />
               </li>
             ))}
           </ol>
@@ -267,19 +267,19 @@ export default function About() {
 
       {/* 9. Meet the founders */}
       <section className="page about-founders">
-        <h2 className="about-eyebrow">{a.foundersHeading}</h2>
+        <h2 className="about-eyebrow">{about.foundersHeading}</h2>
         <div className="about-founders__layout">
-          <img src={a.foundersImage} alt={a.foundersName} />
+          <img src={about.foundersImage} alt={about.foundersName} />
           <div>
-            <p className="about-founders__quote">“{a.foundersQuote}”</p>
+            <p className="about-founders__quote">“{about.foundersQuote}”</p>
             <p className="about-founders__name">
-              <strong>{a.foundersName}</strong>
+              <strong>{about.foundersName}</strong>
               <br />
-              {a.foundersRole}
+              {about.foundersRole}
             </p>
-            {paragraphs(a.foundersBody).map((p, i) => (
-              <p key={i} className="about-body">
-                {withBreaks(p)}
+            {paragraphs(about.foundersBody).map((paragraph, index) => (
+              <p key={index} className="about-body">
+                {withBreaks(paragraph)}
               </p>
             ))}
           </div>
@@ -289,17 +289,17 @@ export default function About() {
       {/* 10. Shop the collection */}
       {live.length > 0 && (
         <section className="page about-shop">
-          <h2 className="about-h2">{a.shopHeading}</h2>
+          <h2 className="about-h2">{about.shopHeading}</h2>
           <div className="grid grid--3">
-            {live.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {live.map((product) => (
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
       )}
 
       <p className="page about-back">
-        <a href="/#latest" onClick={(e) => goToHomeSection(e, "latest")}>
+        <a href="/#latest" onClick={(event) => goToHomeSection(event, "latest")}>
           ← Back to the store
         </a>
       </p>
@@ -329,7 +329,7 @@ function KoiMeaning({ num, word, description }) {
         className="about-koi__toggle"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen((prevOpen) => !prevOpen)}
       >
         {head}
         <span className="about-koi__chevron" aria-hidden="true" />

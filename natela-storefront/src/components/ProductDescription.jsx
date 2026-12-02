@@ -19,15 +19,15 @@ function parse(text) {
   const blocks = [];
   for (const raw of String(text || "").replace(/\r\n/g, "\n").split(/\n\s*\n/)) {
     const nodes = [];
-    for (const line of raw.split("\n").map((l) => l.trim())) {
+    for (const line of raw.split("\n").map((rawLine) => rawLine.trim())) {
       if (!line) continue;
-      let m;
-      if ((m = line.match(HEADING))) nodes.push({ type: "heading", text: `[${m[1].trim()}]` });
-      else if ((m = line.match(LABEL))) nodes.push({ type: "label", text: m[1].trim() });
-      else if ((m = line.match(BULLET))) {
+      let match;
+      if ((match = line.match(HEADING))) nodes.push({ type: "heading", text: `[${match[1].trim()}]` });
+      else if ((match = line.match(LABEL))) nodes.push({ type: "label", text: match[1].trim() });
+      else if ((match = line.match(BULLET))) {
         const last = nodes[nodes.length - 1];
-        if (last?.type === "list") last.items.push(m[1]);
-        else nodes.push({ type: "list", items: [m[1]] });
+        if (last?.type === "list") last.items.push(match[1]);
+        else nodes.push({ type: "list", items: [match[1]] });
       } else {
         const last = nodes[nodes.length - 1];
         if (last?.type === "text") last.lines.push(line);
@@ -45,24 +45,24 @@ export default function ProductDescription({ text }) {
 
   return (
     <div className="pdp-desc">
-      {blocks.map((nodes, b) => (
-        <div key={b} className="pdp-desc__block">
-          {nodes.map((n, i) => {
-            if (n.type === "heading") return <h3 key={i} className="pdp-desc__heading">{n.text}</h3>;
-            if (n.type === "label") return <h4 key={i} className="pdp-desc__label">{n.text}</h4>;
-            if (n.type === "list")
+      {blocks.map((nodes, blockIndex) => (
+        <div key={blockIndex} className="pdp-desc__block">
+          {nodes.map((node, index) => {
+            if (node.type === "heading") return <h3 key={index} className="pdp-desc__heading">{node.text}</h3>;
+            if (node.type === "label") return <h4 key={index} className="pdp-desc__label">{node.text}</h4>;
+            if (node.type === "list")
               return (
-                <ul key={i} className="pdp-desc__list">
-                  {n.items.map((item, j) => (
-                    <li key={j}>{item}</li>
+                <ul key={index} className="pdp-desc__list">
+                  {node.items.map((item, itemIndex) => (
+                    <li key={itemIndex}>{item}</li>
                   ))}
                 </ul>
               );
             return (
-              <p key={i} className="pdp-desc__text">
-                {n.lines.map((line, j) => (
-                  <span key={j}>
-                    {j > 0 && <br />}
+              <p key={index} className="pdp-desc__text">
+                {node.lines.map((line, lineIndex) => (
+                  <span key={lineIndex}>
+                    {lineIndex > 0 && <br />}
                     {line}
                   </span>
                 ))}

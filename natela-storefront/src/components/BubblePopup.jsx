@@ -81,7 +81,7 @@ export default function BubblePopup({ stacks, label, onClose, onStore = onClose 
   const scrollRef = useRef(null);
 
   useEffect(() => {
-    const onKeyDown = (e) => e.key === "Escape" && onClose();
+    const onKeyDown = (event) => event.key === "Escape" && onClose();
     document.addEventListener("keydown", onKeyDown);
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -96,15 +96,15 @@ export default function BubblePopup({ stacks, label, onClose, onStore = onClose 
       <div className="story-overlay__koi story-overlay__koi--left" style={{ backgroundImage: `url(${KOI})` }} />
       <div className="story-overlay__koi story-overlay__koi--right" style={{ backgroundImage: `url(${KOI})` }} />
 
-      <div className="story-panel" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+      <div className="story-panel" role="dialog" aria-modal="true" aria-label={label} onClick={(event) => event.stopPropagation()}>
         <button className="content-modal__close" onClick={onClose} aria-label="Close">
           ×
         </button>
 
         <div className="story-panel__scroll" ref={scrollRef}>
           <div className="story-panel__content">
-            {stacks.map((stack, i) => (
-              <Bubble key={i} stack={stack} rootRef={scrollRef} onClose={onClose} onStore={onStore} />
+            {stacks.map((stack, index) => (
+              <Bubble key={index} stack={stack} rootRef={scrollRef} onClose={onClose} onStore={onStore} />
             ))}
           </div>
         </div>

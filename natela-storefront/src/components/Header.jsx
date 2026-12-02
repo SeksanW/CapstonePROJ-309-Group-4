@@ -46,12 +46,12 @@ export default function Header() {
   const [productOpen, setProductOpen] = useState(false);
   const { currency, setCurrency } = useCurrency();
   const { products } = useProducts();
-  const liveCount = products.filter((p) => p.status === "live").length;
+  const liveCount = products.filter((product) => product.status === "live").length;
 
   // While the menu is open: Escape closes it and the page behind can't scroll.
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    const onKey = (event) => event.key === "Escape" && setMenuOpen(false);
     document.addEventListener("keydown", onKey);
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -175,15 +175,15 @@ export default function Header() {
         <ul className="menu-drawer__list">
           {/* --i: each item's place, so they flow in one after another
               when the menu opens (like the cart's contents). */}
-          {MENU.map((item, i) =>
+          {MENU.map((item, itemIndex) =>
             item.children ? (
-              <li key={item.label} className="menu-drawer__flow" style={{ "--i": i }}>
+              <li key={item.label} className="menu-drawer__flow" style={{ "--i": itemIndex }}>
                 <button
                   type="button"
                   className="menu-drawer__group"
                   aria-expanded={productOpen}
                   aria-controls="menu-product"
-                  onClick={() => setProductOpen((o) => !o)}
+                  onClick={() => setProductOpen((prevProductOpen) => !prevProductOpen)}
                 >
                   {item.label}
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
@@ -191,8 +191,8 @@ export default function Header() {
                   </svg>
                 </button>
                 <ul id="menu-product" className="menu-drawer__sub" hidden={!productOpen}>
-                  {item.children.filter((child) => liveCount >= (child.minLive ?? 0)).map((child, j) => (
-                    <li key={child.label} style={{ "--j": j }}>
+                  {item.children.filter((child) => liveCount >= (child.minLive ?? 0)).map((child, childIndex) => (
+                    <li key={child.label} style={{ "--j": childIndex }}>
                       <button type="button" onClick={() => choose(child)}>
                         {child.label}
                       </button>
@@ -201,7 +201,7 @@ export default function Header() {
                 </ul>
               </li>
             ) : (
-              <li key={item.label} className="menu-drawer__flow" style={{ "--i": i }}>
+              <li key={item.label} className="menu-drawer__flow" style={{ "--i": itemIndex }}>
                 <button type="button" onClick={() => choose(item)}>
                   {item.label}
                 </button>
@@ -217,7 +217,7 @@ export default function Header() {
             Currency
           </label>
           <div className="menu-currency__select">
-            <select id="menu-currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <select id="menu-currency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
               {Object.entries(CURRENCIES).map(([code, { name }]) => (
                 <option key={code} value={code}>
                   {code} · {name}

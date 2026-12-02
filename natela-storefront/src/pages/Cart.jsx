@@ -22,7 +22,7 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
 /* Turns order-service's 409 details into lines the shopper can act on. */
 function describeProblem(problem, items) {
-  const item = items.find((i) => i.productId === problem.productId && i.size === problem.size);
+  const item = items.find((cartItem) => cartItem.productId === problem.productId && cartItem.size === problem.size);
   const name = item ? `${item.name} (size ${problem.size})` : `An item (size ${problem.size})`;
   if (problem.reason === "insufficient_stock") {
     return problem.available === 0
@@ -50,9 +50,9 @@ function useResumeLink() {
     setNote({ text: "Bringing back your cart…", tone: "info" });
     api(`/orders/reminders/${encodeURIComponent(id)}/${encodeURIComponent(token)}`)
       .then(({ items: saved, soldOut, offer }) => {
-        for (const i of saved) {
-          if (items.some((x) => x.productId === i.productId && x.size === i.size)) continue;
-          addItem({ id: i.productId, name: i.name, price: i.price, sport: i.sport, image: i.image }, i.size, i.qty, { openDrawer: false });
+        for (const savedItem of saved) {
+          if (items.some((item) => item.productId === savedItem.productId && item.size === savedItem.size)) continue;
+          addItem({ id: savedItem.productId, name: savedItem.name, price: savedItem.price, sport: savedItem.sport, image: savedItem.image }, savedItem.size, savedItem.qty, { openDrawer: false });
         }
         // The email's discount (if any) comes with the cart.
         if (offer) setOffer({ id, token, ...offer });
@@ -75,8 +75,8 @@ function useResumeLink() {
 }
 
 /* "30% off" / "$15 off". */
-const offerLabel = (o) => (o.kind === "percent" ? `${o.value}% off` : `$${o.value} off`);
-const offerEnds = (o) => new Date(o.expiresAt).toLocaleDateString("en-CA", { month: "long", day: "numeric" });
+const offerLabel = (offer) => (offer.kind === "percent" ? `${offer.value}% off` : `$${offer.value} off`);
+const offerEnds = (offer) => new Date(offer.expiresAt).toLocaleDateString("en-CA", { month: "long", day: "numeric" });
 
 /* The welcome-back discount from the email: applied, or how many more
    pairs it needs. Also says when one was dropped (expired, used). */
@@ -146,8 +146,8 @@ function PromoField() {
   return (
     <form
       className="promo-form"
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSubmit={(event) => {
+        event.preventDefault();
         if (code.trim()) applyPromo(code);
         setCode("");
       }}
@@ -160,7 +160,7 @@ function PromoField() {
           id="promo-code"
           className="fld"
           value={code}
-          onChange={(e) => (setCode(e.target.value), promoError && setPromoError(null))}
+          onChange={(event) => (setCode(event.target.value), promoError && setPromoError(null))}
           placeholder="Enter code"
           autoComplete="off"
           autoCapitalize="characters"
@@ -201,7 +201,7 @@ export default function Cart() {
 
   // Not verified yet: fill in their email for the guest checkout.
   useEffect(() => {
-    if (user?.email && !accountCheckout) setGuestEmail((e) => e || user.email);
+    if (user?.email && !accountCheckout) setGuestEmail((prevGuestEmail) => prevGuestEmail || user.email);
   }, [user, accountCheckout]);
 
   async function proceedToCheckout() {
@@ -245,9 +245,9 @@ export default function Cart() {
   /* Stand-in for the AI recommendation service (course Requirement 05).
      Today it just suggests live products that are not already in the
      cart. Swap this for a call to ai-service when it exists. */
-  const inCart = new Set(items.map((i) => i.productId));
+  const inCart = new Set(items.map((item) => item.productId));
   const recommendations = products
-    .filter((p) => p.status === "live" && !inCart.has(p.id))
+    .filter((product) => product.status === "live" && !inCart.has(product.id))
     .slice(0, 3);
 
   if (items.length === 0) {
@@ -479,9 +479,9 @@ export default function Cart() {
                 className="notice"
                 style={{ marginBottom: 14, flexDirection: "column", alignItems: "flex-start", gap: 4 }}
               >
-                {cartProblems.map((p) => (
-                  <div key={`${p.productId}__${p.size}`} style={{ fontSize: 13, color: "var(--brand-red)" }}>
-                    {describeProblem(p, items)}
+                {cartProblems.map((problem) => (
+                  <div key={`${problem.productId}__${problem.size}`} style={{ fontSize: 13, color: "var(--brand-red)" }}>
+                    {describeProblem(problem, items)}
                   </div>
                 ))}
               </div>
@@ -496,9 +496,9 @@ export default function Cart() {
                 {/* Only a 409 lists cart problems; other errors (e.g. a 400)
                     have a differently shaped `details`, so show the message. */}
                 {checkoutError.status === 409 && checkoutError.details?.length ? (
-                  checkoutError.details.map((p) => (
-                    <div key={`${p.productId}__${p.size}`} style={{ fontSize: 13, color: "var(--brand-red)" }}>
-                      {describeProblem(p, items)}
+                  checkoutError.details.map((problem) => (
+                    <div key={`${problem.productId}__${problem.size}`} style={{ fontSize: 13, color: "var(--brand-red)" }}>
+                      {describeProblem(problem, items)}
                     </div>
                   ))
                 ) : (
@@ -523,7 +523,7 @@ export default function Cart() {
                   className="fld"
                   placeholder="you@example.com"
                   value={guestEmail}
-                  onChange={(e) => setGuestEmail(e.target.value)}
+                  onChange={(event) => setGuestEmail(event.target.value)}
                   autoComplete="email"
                 />
               </div>
@@ -608,9 +608,9 @@ export default function Cart() {
             Matched to what's in your cart.
           </p>
           <div className="grid grid--3">
-            {recommendations.map((p) => (
+            {recommendations.map((product) => (
               <div
-                key={p.id}
+                key={product.id}
                 className="panel"
                 style={{ display: "flex", gap: 16, padding: 14, alignItems: "center" }}
               >
@@ -630,10 +630,10 @@ export default function Cart() {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 4 }}>
-                    {p.name}
+                    {product.name}
                   </div>
                   <div style={{ fontSize: 13, color: "var(--ink-soft)", marginBottom: 11 }}>
-                    {money(p.price)}
+                    {money(product.price)}
                   </div>
                   <Link to="/" className="btn btn--quiet">
                     View

@@ -57,8 +57,8 @@ export default function ClaimPrompt() {
     setState("idle");
     try {
       Object.keys(sessionStorage)
-        .filter((k) => k.startsWith("natela:claim-asked:"))
-        .forEach((k) => sessionStorage.removeItem(k));
+        .filter((key) => key.startsWith("natela:claim-asked:"))
+        .forEach((key) => sessionStorage.removeItem(key));
     } catch {
       /* nothing to clear */
     }
@@ -93,7 +93,7 @@ export default function ClaimPrompt() {
   useEffect(() => {
     if (!open) return;
     claimBtn.current?.focus();
-    const onKey = (e) => e.key === "Escape" && close();
+    const onKey = (event) => event.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
@@ -103,11 +103,11 @@ export default function ClaimPrompt() {
     setError(null);
     const token = await user.getIdToken();
     const failed = [];
-    for (const o of orders) {
+    for (const order of orders) {
       try {
-        await api(`/orders/guest/${encodeURIComponent(o.id)}/claim`, { method: "POST", token });
+        await api(`/orders/guest/${encodeURIComponent(order.id)}/claim`, { method: "POST", token });
       } catch {
-        failed.push(o);
+        failed.push(order);
       }
     }
     window.dispatchEvent(new Event("natela:orders-claimed"));
@@ -134,7 +134,7 @@ export default function ClaimPrompt() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="claim-prompt-title"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
       >
         <button type="button" className="size-care__close claim-prompt__close" onClick={close} aria-label="Close">
           ×
@@ -166,13 +166,13 @@ export default function ClaimPrompt() {
             </p>
 
             <ul className="claim-prompt__list">
-              {orders.map((o) => (
-                <li key={o.id}>
+              {orders.map((order) => (
+                <li key={order.id}>
                   <span>
-                    <strong>Order {shortRef(o.id)}</strong>
-                    <span className="muted"> · {dateFmt.format(new Date(o.paidAt || o.createdAt))}</span>
+                    <strong>Order {shortRef(order.id)}</strong>
+                    <span className="muted"> · {dateFmt.format(new Date(order.paidAt || order.createdAt))}</span>
                   </span>
-                  {typeof o.totals?.total === "number" && <span>{money(o.totals.total)} CAD</span>}
+                  {typeof order.totals?.total === "number" && <span>{money(order.totals.total)} CAD</span>}
                 </li>
               ))}
             </ul>

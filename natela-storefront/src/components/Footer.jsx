@@ -67,43 +67,43 @@ export default function Footer() {
           <div key={col.head}>
             <div className="footer__head">{col.head}</div>
             <div className="footer__links">
-              {col.links.map((l) =>
-                pages[l] ? (
-                  <Link key={l} to={pages[l]}>
-                    {l}
+              {col.links.map((link) =>
+                pages[link] ? (
+                  <Link key={link} to={pages[link]}>
+                    {link}
                   </Link>
-                ) : l === "Cookie settings" ? (
+                ) : link === "Cookie settings" ? (
                   <a
-                    key={l}
+                    key={link}
                     href="#cookies"
                     role="button"
-                    onClick={(e) => {
-                      e.preventDefault();
+                    onClick={(event) => {
+                      event.preventDefault();
                       window.dispatchEvent(new Event(OPEN_CONSENT_EVENT));
                     }}
                   >
-                    {l}
+                    {link}
                   </a>
-                ) : l === "Instagram" ? (
-                  <a key={l} href={links.instagram} target="_blank" rel="noopener noreferrer" className="footer__social">
+                ) : link === "Instagram" ? (
+                  <a key={link} href={links.instagram} target="_blank" rel="noopener noreferrer" className="footer__social">
                     <InstagramIcon />
-                    {l}
+                    {link}
                   </a>
-                ) : popups[l] ? (
+                ) : popups[link] ? (
                   <a
-                    key={l}
-                    href={`#${popups[l]}`}
+                    key={link}
+                    href={`#${popups[link]}`}
                     role="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setOpen(popups[l]);
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setOpen(popups[link]);
                     }}
                   >
-                    {l}
+                    {link}
                   </a>
                 ) : (
-                  <a key={l} href="#help">
-                    {l}
+                  <a key={link} href="#help">
+                    {link}
                   </a>
                 )
               )}
@@ -130,8 +130,8 @@ function FightCardSignup() {
   const [state, setState] = useState("idle"); // idle | sending | done | error
   const [error, setError] = useState(null);
 
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
     setState("sending");
     setError(null);
     try {
@@ -168,7 +168,7 @@ function FightCardSignup() {
             placeholder="Email"
             autoComplete="email"
             value={email}
-            onChange={(e) => (setEmail(e.target.value), state === "error" && setState("idle"))}
+            onChange={(event) => (setEmail(event.target.value), state === "error" && setState("idle"))}
             required
           />
           <button type="submit" disabled={state === "sending" || !email.trim()} aria-label="Join the Fight Card">

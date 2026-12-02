@@ -22,14 +22,14 @@ export default function SizeCareModal({ onClose, initialTab = "size" }) {
 
   function choose(id) {
     if (id === tab) return;
-    const index = (t) => TABS.findIndex((x) => x.id === t);
+    const index = (tabId) => TABS.findIndex((option) => option.id === tabId);
     setDir(index(id) > index(tab) ? "next" : "prev");
     setTab(id);
     bodyRef.current?.scrollTo(0, 0); // new tab starts at its top
   }
 
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (event) => event.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -49,22 +49,22 @@ export default function SizeCareModal({ onClose, initialTab = "size" }) {
         role="dialog"
         aria-modal="true"
         aria-label="Size chart and product care"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
       >
         <div className="size-care__head">
           <div className="size-care__tabs" role="tablist">
-            {TABS.map((t) => (
+            {TABS.map((option) => (
               <button
-                key={t.id}
+                key={option.id}
                 type="button"
                 role="tab"
-                id={`size-care-tab-${t.id}`}
-                aria-selected={tab === t.id}
+                id={`size-care-tab-${option.id}`}
+                aria-selected={tab === option.id}
                 aria-controls="size-care-panel"
-                className={tab === t.id ? "is-active" : ""}
-                onClick={() => choose(t.id)}
+                className={tab === option.id ? "is-active" : ""}
+                onClick={() => choose(option.id)}
               >
-                {t.label}
+                {option.label}
               </button>
             ))}
           </div>

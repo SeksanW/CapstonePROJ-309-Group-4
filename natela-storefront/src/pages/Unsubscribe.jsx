@@ -42,7 +42,7 @@ export default function Unsubscribe() {
   const listEmail = params.get("email");
   const [state, setState] = useState("ready"); // ready | working | done | error
   const [email, setEmail] = useState("");
-  const k = KINDS[kind];
+  const key = KINDS[kind];
 
   async function unsubscribe() {
     setState("working");
@@ -64,12 +64,12 @@ export default function Unsubscribe() {
   return (
     <div className="page" style={{ paddingBlock: 64, maxWidth: 560 }}>
       <h1 className="h1" style={{ fontSize: "2rem", marginBottom: 12 }}>
-        {k.title}
+        {key.title}
       </h1>
       {state === "done" ? (
         <>
           <p className="muted" style={{ marginBottom: 24 }}>
-            {k.done(email ? <strong>{email}</strong> : "you")} Order confirmations and shipping updates still come as usual.
+            {key.done(email ? <strong>{email}</strong> : "you")} Order confirmations and shipping updates still come as usual.
           </p>
           <Link to="/" className="btn btn--grad">
             Back to the store
@@ -83,7 +83,7 @@ export default function Unsubscribe() {
       ) : (
         <>
           <p className="muted" style={{ marginBottom: 24 }}>
-            {k.ask}
+            {key.ask}
           </p>
           <button className="btn btn--grad" onClick={unsubscribe} disabled={state === "working"}>
             {state === "working" ? "One moment…" : kind === "restock" ? "Stop this alert" : "Unsubscribe"}

@@ -10,27 +10,27 @@ import { useCart } from "../context/CartContext";
 export default function CartSizePicker({ item, compact = false }) {
   const { products } = useProducts();
   const { changeSize } = useCart();
-  const product = products.find((p) => String(p.id) === String(item.productId));
-  const left = (s) => product?.stock?.[s] ?? 0;
+  const product = products.find((candidate) => String(candidate.id) === String(item.productId));
+  const left = (sizeName) => product?.stock?.[sizeName] ?? 0;
 
   return (
     <div className={`cart-sizes${compact ? " cart-sizes--compact" : ""}`} role="group" aria-label={`Size for ${item.name}`}>
       <span className="cart-sizes__label">Size</span>
-      {SIZES.map((s) => {
-        const current = s === item.size;
+      {SIZES.map((size) => {
+        const current = size === item.size;
         // No product info (still loading, or no longer sold): only the current size.
-        const soldOut = !current && (!product || left(s) < 1);
+        const soldOut = !current && (!product || left(size) < 1);
         return (
           <button
-            key={s}
+            key={size}
             type="button"
             className={`cart-sizes__btn${current ? " is-on" : ""}${soldOut ? " is-soldout" : ""}`}
             aria-pressed={current}
-            aria-label={soldOut ? `Size ${s}, sold out` : `Size ${s}`}
+            aria-label={soldOut ? `Size ${size}, sold out` : `Size ${size}`}
             disabled={soldOut}
-            onClick={() => !current && changeSize(item.key, s, left(s))}
+            onClick={() => !current && changeSize(item.key, size, left(size))}
           >
-            {s}
+            {size}
           </button>
         );
       })}

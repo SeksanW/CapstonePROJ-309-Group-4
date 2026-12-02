@@ -79,8 +79,8 @@ export function usePageSection(name, defaults) {
   const saved = content[name];
   return useMemo(() => {
     const out = { ...defaults };
-    for (const [k, v] of Object.entries(saved || {})) {
-      if (typeof v === "string" && v.trim()) out[k] = v;
+    for (const [key, value] of Object.entries(saved || {})) {
+      if (typeof value === "string" && value.trim()) out[key] = value;
     }
     return out;
   }, [saved, defaults]);

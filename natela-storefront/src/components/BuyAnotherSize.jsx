@@ -13,7 +13,7 @@ export default function BuyAnotherSize({ item, openDrawer = true }) {
   const { products } = useProducts();
   const { addItem } = useCart();
 
-  const product = products.find((p) => p.id === item.productId);
+  const product = products.find((candidate) => candidate.id === item.productId);
   if (!product) return null; // e.g. no longer live
 
   function pick(size) {

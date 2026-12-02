@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
       onAuthStateChanged(auth, (next) => {
         setUser(next);
         setReady(true);
-        setVersion((v) => v + 1);
+        setVersion((prevVersion) => prevVersion + 1);
       }),
     []
   );
@@ -74,7 +74,7 @@ export function AuthProvider({ children }) {
     if (!current) return false;
     await current.reload();
     if (current.emailVerified) await current.getIdToken(true);
-    setVersion((v) => v + 1);
+    setVersion((prevVersion) => prevVersion + 1);
     return current.emailVerified;
   }, []);
 
@@ -127,7 +127,7 @@ export function AuthProvider({ children }) {
         const { user: created } = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name?.trim()) await updateProfile(created, { displayName: name.trim() });
         await sendEmailVerification(created, continueUrl("/account"));
-        setVersion((v) => v + 1);
+        setVersion((prevVersion) => prevVersion + 1);
         return created;
       },
 
@@ -138,7 +138,7 @@ export function AuthProvider({ children }) {
 
       updateName: async (name) => {
         await updateProfile(auth.currentUser, { displayName: name.trim() });
-        setVersion((v) => v + 1);
+        setVersion((prevVersion) => prevVersion + 1);
       },
 
       /* Deleting the account needs a recent sign-in. Password accounts
@@ -146,7 +146,7 @@ export function AuthProvider({ children }) {
          (call straight from a click, like signInWithGoogle). */
       reauthenticate: async (password) => {
         const current = auth.currentUser;
-        const hasPassword = current.providerData.some((p) => p.providerId === "password");
+        const hasPassword = current.providerData.some((provider) => provider.providerId === "password");
         if (hasPassword) {
           await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password));
         } else {

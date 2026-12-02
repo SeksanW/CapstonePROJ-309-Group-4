@@ -43,26 +43,26 @@ export const CARE_DEFAULTS = {
     "High heat can damage synthetic and satin-like fabrics, elastic, prints, embroidery and trims. Wash cool, dry in the air, and your shorts will stay ready for every round.",
 };
 
-const lines = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+const lines = (text) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
 /* The care steps. Shown on the "Size chart & product care" page
    (Guides.jsx, /care-guide) and in the product page's popup
    (SizeCareModal). */
 export function CareContent() {
-  const c = usePageSection("care", CARE_DEFAULTS);
+  const care = usePageSection("care", CARE_DEFAULTS);
   const steps = [1, 2, 3]
-    .map((n) => ({
-      num: String(n).padStart(2, "0"),
-      title: c[`step${n}Title`],
-      image: c[`step${n}Image`],
-      items: lines(c[`step${n}Items`]),
+    .map((stepNumber) => ({
+      num: String(stepNumber).padStart(2, "0"),
+      title: care[`step${stepNumber}Title`],
+      image: care[`step${stepNumber}Image`],
+      items: lines(care[`step${stepNumber}Items`]),
     }))
-    .filter((s) => s.title || s.items.length);
+    .filter((step) => step.title || step.items.length);
 
   return (
     <>
-      <h1 className="about-h1">{c.heading}</h1>
-      <p className="about-body">{c.intro}</p>
+      <h1 className="about-h1">{care.heading}</h1>
+      <p className="about-body">{care.intro}</p>
 
       {steps.map((step) => (
         <section key={step.num} className="guide-step">
@@ -81,8 +81,8 @@ export function CareContent() {
       ))}
 
       <section className="guide-note">
-        <h2 className="about-h2">{c.heatHeading}</h2>
-        <p className="about-body">{c.heatBody}</p>
+        <h2 className="about-h2">{care.heatHeading}</h2>
+        <p className="about-body">{care.heatBody}</p>
       </section>
     </>
   );

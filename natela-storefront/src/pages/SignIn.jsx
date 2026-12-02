@@ -46,8 +46,8 @@ export default function SignIn() {
     setInfo(null);
   }
 
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
     setError(null);
     setInfo(null);
     if (creating && password.length < MIN_PASSWORD) {
@@ -139,7 +139,7 @@ export default function SignIn() {
         <form onSubmit={submit} noValidate>
           {creating && (
             <Field label="Name" id="name">
-              <input id="name" className="fld" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+              <input id="name" className="fld" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" />
             </Field>
           )}
           <Field label="Email" id="email">
@@ -148,7 +148,7 @@ export default function SignIn() {
               type="email"
               className="fld"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
               required
             />
@@ -170,7 +170,7 @@ export default function SignIn() {
               type="password"
               className="fld"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               autoComplete={creating ? "new-password" : "current-password"}
               required
             />

@@ -20,7 +20,7 @@ export const CURRENCIES = {
   EUR: { label: "EUR", name: "Euro", rate: 0.65 },
 };
 
-const FALLBACK_RATES = Object.fromEntries(Object.entries(CURRENCIES).map(([code, c]) => [code, c.rate]));
+const FALLBACK_RATES = Object.fromEntries(Object.entries(CURRENCIES).map(([code, currency]) => [code, currency.rate]));
 
 const STORAGE_KEY = "natela-currency";
 
@@ -44,7 +44,7 @@ export function CurrencyProvider({ children }) {
     let cancelled = false;
     api("/rates")
       .then((data) => {
-        const ok = data?.rates && Object.keys(CURRENCIES).every((c) => Number(data.rates[c]) > 0);
+        const ok = data?.rates && Object.keys(CURRENCIES).every((code) => Number(data.rates[code]) > 0);
         if (!cancelled && ok) setRateInfo({ rates: data.rates, date: data.date ?? null, live: Boolean(data.live) });
       })
       .catch(() => {

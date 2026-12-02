@@ -44,8 +44,8 @@ export default function ProductCard({ product }) {
 
   const onSale = product.comparePrice && product.comparePrice > product.price;
   const href = `/product/${product.id}`;
-  const stockFor = (s) => product.stock?.[s] ?? 0;
-  const soldOut = SIZES.every((s) => stockFor(s) === 0);
+  const stockFor = (sizeName) => product.stock?.[sizeName] ?? 0;
+  const soldOut = SIZES.every((size) => stockFor(size) === 0);
 
   function quickAdd(size) {
     // Shows the small "Added to cart" card under the header (AddedToast)
@@ -71,23 +71,23 @@ export default function ProductCard({ product }) {
                "enter", which opened the menu just before the tap's click
                toggled it shut again, so it took two taps. Taps now go
                only through the "+" button's click. */
-            onPointerEnter={(e) => e.pointerType === "mouse" && openSoon()}
-            onPointerLeave={(e) => e.pointerType === "mouse" && closeSoon()}
+            onPointerEnter={(event) => event.pointerType === "mouse" && openSoon()}
+            onPointerLeave={(event) => event.pointerType === "mouse" && closeSoon()}
           >
             <div className="quick-add__sizes" role="group" aria-label={`Quick add ${product.name}`}>
-              {SIZES.map((s) => {
-                const inStock = stockFor(s) > 0;
+              {SIZES.map((size) => {
+                const inStock = stockFor(size) > 0;
                 return (
                   <button
-                    key={s}
+                    key={size}
                     type="button"
-                    className={`quick-add__size--${s}`}
+                    className={`quick-add__size--${size}`}
                     disabled={!inStock}
                     tabIndex={quickOpen ? 0 : -1}
-                    aria-label={inStock ? `Add size ${s} to cart` : `Size ${s} is sold out`}
-                    onClick={() => quickAdd(s)}
+                    aria-label={inStock ? `Add size ${size} to cart` : `Size ${size} is sold out`}
+                    onClick={() => quickAdd(size)}
                   >
-                    {s}
+                    {size}
                   </button>
                 );
               })}
@@ -97,7 +97,7 @@ export default function ProductCard({ product }) {
               className="quick-add__toggle"
               aria-label={quickOpen ? "Hide sizes" : `Quick add ${product.name}: choose a size`}
               aria-expanded={quickOpen}
-              onClick={() => setQuickOpen((o) => !o)}
+              onClick={() => setQuickOpen((prevQuickOpen) => !prevQuickOpen)}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                 <line x1="12" y1="5" x2="12" y2="19" />

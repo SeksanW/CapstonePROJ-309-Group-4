@@ -30,13 +30,13 @@ export default function CartDrawer() {
     }
     if (!shown) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const t = setTimeout(() => setShown(false), reduce ? 0 : LEAVE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setShown(false), reduce ? 0 : LEAVE_MS);
+    return () => clearTimeout(timer);
   }, [drawerOpen, shown]);
 
   useEffect(() => {
     if (!drawerOpen) return;
-    const onKeyDown = (e) => e.key === "Escape" && closeDrawer();
+    const onKeyDown = (event) => event.key === "Escape" && closeDrawer();
     document.addEventListener("keydown", onKeyDown);
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -55,7 +55,7 @@ export default function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="Cart"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
       >
         {/* NATELA, a line, "Cart", a line, then the items. */}
         <div className="cart-drawer__head cart-drawer__flow" style={{ "--i": 0 }}>
@@ -86,8 +86,8 @@ export default function CartDrawer() {
               Your cart is empty.
             </p>
           ) : (
-            items.map((item, i) => (
-              <div key={item.key} className="cart-item cart-drawer__flow" style={{ padding: "16px 0", "--i": i + 2 }}>
+            items.map((item, index) => (
+              <div key={item.key} className="cart-item cart-drawer__flow" style={{ padding: "16px 0", "--i": index + 2 }}>
                 {/* The photo opens that product's page (and closes the cart). */}
                 <Link
                   to={`/product/${item.productId}`}

@@ -68,7 +68,7 @@ function AccountPage({ user }) {
   // Older "we've replied" emails linked to ?tab=orders#support-tickets.
   const legacySupport = params.get("tab") === "orders" && window.location.hash === "#support-tickets";
   const asked = legacySupport ? "support" : params.get("tab");
-  const tab = TABS.some((t) => t.id === asked) ? asked : "info";
+  const tab = TABS.some((option) => option.id === asked) ? asked : "info";
 
   // Shared by every tab: a call to the backend as this shopper.
   const call = useCallback(
@@ -98,18 +98,18 @@ function AccountPage({ user }) {
         <nav className="account-nav" aria-label="Account sections">
           <div className="account-nav__title">Account</div>
           <ul role="tablist" aria-orientation="vertical">
-            {TABS.map((t) => (
-              <li key={t.id}>
+            {TABS.map((option) => (
+              <li key={option.id}>
                 <button
                   type="button"
                   role="tab"
-                  id={`acct-tab-${t.id}`}
-                  aria-selected={tab === t.id}
+                  id={`acct-tab-${option.id}`}
+                  aria-selected={tab === option.id}
                   aria-controls="acct-panel"
-                  className={tab === t.id ? "is-active" : ""}
-                  onClick={() => chooseTab(t.id)}
+                  className={tab === option.id ? "is-active" : ""}
+                  onClick={() => chooseTab(option.id)}
                 >
-                  {t.label}
+                  {option.label}
                 </button>
               </li>
             ))}
@@ -218,11 +218,11 @@ function Details({ user, call }) {
   const [name, setName] = useState(user.displayName || "");
   const [msg, setMsg] = useState(null);
   const [changingEmail, setChangingEmail] = useState(false);
-  const providers = user.providerData.map((p) => p.providerId);
+  const providers = user.providerData.map((provider) => provider.providerId);
   const hasPassword = providers.includes("password");
 
-  async function save(e) {
-    e.preventDefault();
+  async function save(event) {
+    event.preventDefault();
     try {
       await updateName(name);
       setMsg("Name saved.");
@@ -279,7 +279,7 @@ function Details({ user, call }) {
           Name
         </label>
         <div className="account-inline">
-          <input id="acct-name" className="fld" value={name} onChange={(e) => (setName(e.target.value), setMsg(null))} />
+          <input id="acct-name" className="fld" value={name} onChange={(event) => (setName(event.target.value), setMsg(null))} />
           <button className="btn btn--quiet" disabled={!name.trim() || name.trim() === (user.displayName || "")}>
             Save
           </button>
@@ -302,15 +302,15 @@ function PhoneForm({ call, onSaved }) {
   useEffect(() => {
     let cancelled = false;
     call("/account/profile")
-      .then((p) => !cancelled && (setSaved(p.phone), setPhone(p.phone)))
+      .then((profile) => !cancelled && (setSaved(profile.phone), setPhone(profile.phone)))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
     };
   }, [call]);
 
-  async function save(e) {
-    e.preventDefault();
+  async function save(event) {
+    event.preventDefault();
     setBusy(true);
     setError(null);
     try {
@@ -338,7 +338,7 @@ function PhoneForm({ call, onSaved }) {
           className="fld"
           placeholder="+1 403 555 0123"
           value={phone}
-          onChange={(e) => (setPhone(e.target.value), setError(null), onSaved(null))}
+          onChange={(event) => (setPhone(event.target.value), setError(null), onSaved(null))}
           autoComplete="tel"
           disabled={saved === null}
         />
@@ -362,7 +362,7 @@ function Addresses({ call }) {
   useEffect(() => {
     let cancelled = false;
     call("/account/profile")
-      .then((p) => !cancelled && setAddresses(p.addresses))
+      .then((profile) => !cancelled && setAddresses(profile.addresses))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
@@ -382,15 +382,15 @@ function Addresses({ call }) {
     setBusy(false);
   }
 
-  function submit(e) {
-    e.preventDefault();
-    const exists = addresses.some((a) => a.id === editing.id);
-    saveList(exists ? addresses.map((a) => (a.id === editing.id ? editing : a)) : [...addresses, editing]);
+  function submit(event) {
+    event.preventDefault();
+    const exists = addresses.some((address) => address.id === editing.id);
+    saveList(exists ? addresses.map((address) => (address.id === editing.id ? editing : address)) : [...addresses, editing]);
   }
 
-  const makeDefault = (a) => saveList([a, ...addresses.filter((x) => x.id !== a.id)]);
-  const remove = (a) => window.confirm("Remove this address?") && saveList(addresses.filter((x) => x.id !== a.id));
-  const set = (key) => (e) => setEditing((a) => ({ ...a, [key]: e.target.value }));
+  const makeDefault = (address) => saveList([address, ...addresses.filter((other) => other.id !== address.id)]);
+  const remove = (address) => window.confirm("Remove this address?") && saveList(addresses.filter((other) => other.id !== address.id));
+  const set = (key) => (event) => setEditing((prevEditing) => ({ ...prevEditing, [key]: event.target.value }));
 
   return (
     <Section
@@ -409,35 +409,35 @@ function Addresses({ call }) {
 
       {addresses?.length > 0 && (
         <ul className="address-list">
-          {addresses.map((a, i) => (
-            <li key={a.id}>
+          {addresses.map((address, index) => (
+            <li key={address.id}>
               <div>
                 <div className="address-list__top">
-                  {a.label && <strong>{a.label}</strong>}
-                  {i === 0 && <span className="account-badge is-ok">Default</span>}
+                  {address.label && <strong>{address.label}</strong>}
+                  {index === 0 && <span className="account-badge is-ok">Default</span>}
                 </div>
                 <address>
-                  {a.name}
+                  {address.name}
                   <br />
-                  {a.line1}
-                  {a.line2 && `, ${a.line2}`}
+                  {address.line1}
+                  {address.line2 && `, ${address.line2}`}
                   <br />
-                  {[a.city, a.region, a.postalCode].filter(Boolean).join(", ")}
+                  {[address.city, address.region, address.postalCode].filter(Boolean).join(", ")}
                   <br />
-                  {COUNTRIES.find(([c]) => c === a.country)?.[1] ?? a.country}
-                  {a.phone && ` · ${a.phone}`}
+                  {COUNTRIES.find(([code]) => code === address.country)?.[1] ?? address.country}
+                  {address.phone && ` · ${address.phone}`}
                 </address>
               </div>
               <div className="address-list__actions">
-                <button type="button" className="link-btn" disabled={busy} onClick={() => setEditing(a)}>
+                <button type="button" className="link-btn" disabled={busy} onClick={() => setEditing(address)}>
                   Edit
                 </button>
-                {i > 0 && (
-                  <button type="button" className="link-btn" disabled={busy} onClick={() => makeDefault(a)}>
+                {index > 0 && (
+                  <button type="button" className="link-btn" disabled={busy} onClick={() => makeDefault(address)}>
                     Make default
                   </button>
                 )}
-                <button type="button" className="link-btn" disabled={busy} onClick={() => remove(a)}>
+                <button type="button" className="link-btn" disabled={busy} onClick={() => remove(address)}>
                   Remove
                 </button>
               </div>
@@ -503,8 +503,8 @@ function ChangeEmail({ user, hasPassword, onDone }) {
   const valid = /^\S+@\S+\.\S+$/.test(email.trim()) && email.trim().toLowerCase() !== user.email.toLowerCase();
 
   // Not async before reauthenticate, so a Google popup isn't blocked.
-  function submit(e) {
-    e.preventDefault();
+  function submit(event) {
+    event.preventDefault();
     setBusy(true);
     setError(null);
     const next = email.trim();
@@ -526,7 +526,7 @@ function ChangeEmail({ user, hasPassword, onDone }) {
       <div className="address-form__grid">
         <label className="address-form__field is-wide">
           <span>New email</span>
-          <input type="email" className="fld" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus />
+          <input type="email" className="fld" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" autoFocus />
         </label>
         {hasPassword ? (
           <label className="address-form__field is-wide">
@@ -535,7 +535,7 @@ function ChangeEmail({ user, hasPassword, onDone }) {
               type="password"
               className="fld"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
             />
           </label>
@@ -570,7 +570,7 @@ function SavedCards({ call, verified }) {
     // the session id from the URL so a refresh doesn't repeat it.
     const load = cardSession
       ? call(`/account/payment-methods/setup/${encodeURIComponent(cardSession)}/confirm`, { method: "POST" }).finally(() =>
-          setParams((p) => (p.delete("card_session"), p), { replace: true })
+          setParams((prevParams) => (prevParams.delete("card_session"), prevParams), { replace: true })
         )
       : call("/account/payment-methods");
     load.then((list) => !cancelled && setCards(list)).catch((err) => !cancelled && setError(err.message));
@@ -597,7 +597,7 @@ function SavedCards({ call, verified }) {
     setError(null);
     try {
       await call(`/account/payment-methods/${encodeURIComponent(card.id)}`, { method: "DELETE" });
-      setCards((list) => list.filter((c) => c.id !== card.id));
+      setCards((list) => list.filter((savedCard) => savedCard.id !== card.id));
     } catch (err) {
       setError(err.message);
     }
@@ -691,7 +691,7 @@ function Orders({ call, verified }) {
 
   // Orders claimed from the sign-in pop-up (components/ClaimPrompt): reload.
   useEffect(() => {
-    const reload = () => setVersion((v) => v + 1);
+    const reload = () => setVersion((prevVersion) => prevVersion + 1);
     window.addEventListener("natela:orders-claimed", reload);
     return () => window.removeEventListener("natela:orders-claimed", reload);
   }, []);
@@ -701,7 +701,7 @@ function Orders({ call, verified }) {
     setClaimError(null);
     try {
       await call(`/orders/guest/${encodeURIComponent(order.id)}/claim`, { method: "POST" });
-      setVersion((v) => v + 1);
+      setVersion((prevVersion) => prevVersion + 1);
     } catch (err) {
       setClaimError({
         id: order.id,
@@ -710,7 +710,7 @@ function Orders({ call, verified }) {
             ? "This order can't be claimed. It may already be linked to an account."
             : err.message,
       });
-      setVersion((v) => v + 1); // refresh, so an order claimed elsewhere drops off
+      setVersion((prevVersion) => prevVersion + 1); // refresh, so an order claimed elsewhere drops off
     } finally {
       setClaiming(null);
     }
@@ -731,8 +731,8 @@ function Orders({ call, verified }) {
         </div>
       ) : (
         <ul className="order-list">
-          {orders.map((order, i) => (
-            <OrderRow key={order.id} order={order} defaultOpen={i === 0} />
+          {orders.map((order, index) => (
+            <OrderRow key={order.id} order={order} defaultOpen={index === 0} />
           ))}
         </ul>
       )}
@@ -767,7 +767,7 @@ function Orders({ call, verified }) {
           </ul>
         </section>
       )}
-      {claimError && !claimable.some((o) => o.id === claimError.id) && (
+      {claimError && !claimable.some((order) => order.id === claimError.id) && (
         <p className="account-error">{claimError.message}</p>
       )}
     </>
@@ -781,7 +781,7 @@ function Orders({ call, verified }) {
 function OrderRow({ order, action, error, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const panelId = `order-${order.id}`;
-  const count = order.items.reduce((n, i) => n + i.qty, 0);
+  const count = order.items.reduce((total, item) => total + item.qty, 0);
   // A shipped order that has arrived says "Delivered".
   const shown = order.status === "shipped" && order.delivery?.stage === "delivered" ? "delivered" : order.status;
 
@@ -792,7 +792,7 @@ function OrderRow({ order, action, error, defaultOpen = false }) {
         className="order-row__head order-row__toggle"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen((prevOpen) => !prevOpen)}
       >
         <div>
           <div className="order-row__date">{dateFmt.format(new Date(order.paidAt || order.createdAt))}</div>
@@ -857,7 +857,7 @@ function Subscription({ call, verified, email }) {
   useEffect(() => {
     let cancelled = false;
     call("/account/profile")
-      .then((p) => !cancelled && setSubscribed(p.newsletter))
+      .then((profile) => !cancelled && setSubscribed(profile.newsletter))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
@@ -920,7 +920,7 @@ function DeleteAccount({ user, call }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const hasPassword = user.providerData.some((p) => p.providerId === "password");
+  const hasPassword = user.providerData.some((provider) => provider.providerId === "password");
 
   // Not async before reauthenticate: a Google account confirms in a popup,
   // which the browser may block if it isn't opened straight from the click.
@@ -959,7 +959,7 @@ function DeleteAccount({ user, call }) {
             type="password"
             className="fld"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
           />
         </label>

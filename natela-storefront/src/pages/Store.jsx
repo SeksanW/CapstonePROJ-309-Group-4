@@ -50,12 +50,12 @@ export default function Store() {
 
   /* The API only returns live products; the filter stays as a guard. */
   const live = useMemo(
-    () => products.filter((p) => p.status === "live"),
+    () => products.filter((product) => product.status === "live"),
     [products]
   );
 
   const onSale = useMemo(
-    () => live.filter((p) => p.comparePrice && p.comparePrice > p.price),
+    () => live.filter((product) => product.comparePrice && product.comparePrice > product.price),
     [live]
   );
 
@@ -63,7 +63,7 @@ export default function Store() {
   const latest = useMemo(
     () =>
       [...live]
-        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")) || b.id - a.id)
+        .sort((first, second) => String(second.createdAt || "").localeCompare(String(first.createdAt || "")) || second.id - first.id)
         .slice(0, 2),
     [live]
   );
@@ -96,7 +96,7 @@ export default function Store() {
             <img
               src={hero.image}
               alt=""
-              onLoad={(e) => e.currentTarget.classList.add("is-loaded")}
+              onLoad={(event) => event.currentTarget.classList.add("is-loaded")}
               ref={(el) => el?.complete && el.naturalWidth > 0 && el.classList.add("is-loaded")}
             />
           ) : (
@@ -112,8 +112,8 @@ export default function Store() {
         <section id="latest" className="page latest">
           <h2 className="latest__title">{home.latestTitle}</h2>
           <div className="latest__grid">
-            {latest.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {latest.map((product) => (
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
@@ -130,7 +130,7 @@ export default function Store() {
               className="products__toggle"
               aria-expanded={productsOpen}
               aria-controls="products-grid"
-              onClick={() => setProductsOpen((o) => !o)}
+              onClick={() => setProductsOpen((prevProductsOpen) => !prevProductsOpen)}
             >
               {home.productsTitle}
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -141,8 +141,8 @@ export default function Store() {
           <div id="products-grid" className={`products__collapse${productsOpen ? " is-open" : ""}`}>
             <div className="products__inner" inert={productsOpen ? undefined : ""}>
               <div className="grid grid--3">
-                {live.map((p) => (
-                  <ProductCard key={p.id} product={p} />
+                {live.map((product) => (
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             </div>
@@ -182,8 +182,8 @@ export default function Store() {
             </p>
 
             <div className="grid grid--3">
-              {onSale.map((p) => (
-                <ProductCard key={p.id} product={p} />
+              {onSale.map((product) => (
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
           </div>
