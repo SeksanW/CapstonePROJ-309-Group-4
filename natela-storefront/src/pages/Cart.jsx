@@ -16,7 +16,17 @@ import ShortsIcon from "../components/ShortsIcon";
    hasn't verified their email yet checks out the guest way. Either way, order-service
    prices the cart and sends the shopper to Stripe's hosted payment page.
    The bundle discount is worked out in CartContext for
-   display; the server recalculates them. */
+   display; the server recalculates them.
+
+   API calls (order-service, through the gateway):
+     POST /orders/checkout        on "Checkout": sends only productId, size
+                                  and qty per line (+ promo code, email offer,
+                                  email-link tag); answers with Stripe's URL,
+                                  or 409 listing every problem to fix
+     GET  /orders/reminders/:id/:token   "Complete your order" email link:
+                                  puts that cart back (useResumeLink)
+   The live totals come from POST /orders/quote, sent by CartContext on
+   every cart change, not from this page. */
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 

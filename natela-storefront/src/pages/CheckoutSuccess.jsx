@@ -8,7 +8,11 @@ import { track, clearEmailClick } from "../lib/analytics";
 /* Stripe sends the shopper here after paying, with ?session_id=cs_...
    order-service checks the payment with Stripe and marks the order
    paid, so this page — not the redirect alone — is what confirms it.
-   Asking again is safe: the server only takes the stock once. */
+   Asking again is safe: the server only takes the stock once.
+
+   API call: GET /orders/checkout/:sessionId (order-service), with the
+   shopper's token when signed in. The server asks Stripe whether that
+   session was paid; the Stripe webhook does the same if this tab is closed. */
 
 export default function CheckoutSuccess() {
   const [params] = useSearchParams();

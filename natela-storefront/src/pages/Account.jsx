@@ -25,7 +25,20 @@ import SupportTickets from "../components/SupportTickets";
    ?card_session=, which is confirmed and then removed from the URL.
 
    Saved cards and the newsletter need a verified email (Google accounts
-   already are). */
+   already are).
+
+   API calls (all to order-service through the gateway, with the
+   shopper's Firebase token, via `call` in AccountPage):
+     GET    /account/profile                     phone, addresses, newsletter
+     PUT    /account/phone · /account/addresses · /account/newsletter
+     GET    /account/payment-methods             saved cards (brand, last 4)
+     POST   /account/payment-methods/setup       → Stripe's "add a card" page
+     POST   /account/payment-methods/setup/:session/confirm   after Stripe
+     DELETE /account/payment-methods/:id         remove a card
+     GET    /orders/mine · /orders/claimable     order history + guest orders
+     POST   /orders/guest/:id/claim              attach a guest order
+     DELETE /account                             cards, addresses, newsletter
+   Name, email and password changes go to Firebase (AuthContext), not here. */
 
 const TABS = [
   { id: "info", label: "Account information" },
@@ -53,6 +66,9 @@ const MAX_ADDRESSES = 5;
 
 const dateFmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "short", day: "numeric" });
 
+/* Waits for Firebase to restore the session, then shows the page or sends
+   a signed-out visitor to sign in (and back here afterwards). Keyed by uid
+   so switching accounts starts the page fresh. */
 export default function Account() {
   const { user, ready, version } = useAuth();
   if (!ready) return <div className="page account-page muted">Loading your account…</div>;
@@ -60,6 +76,8 @@ export default function Account() {
   return <AccountPage key={user.uid} user={user} version={version} />;
 }
 
+/* The sidebar + the chosen tab. Reads the tab from ?tab=, and builds the
+   one `call` helper every tab uses to reach the backend as this shopper. */
 function AccountPage({ user }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
@@ -156,6 +174,9 @@ function AccountPage({ user }) {
 
 /* ---------- unverified email ---------- */
 
+/* Banner for email/password accounts that haven't clicked Firebase's
+   verification link yet: resend the email, or re-check after clicking it
+   (refreshUser also fetches a new token so the backend sees "verified"). */
 function VerifyNotice({ email }) {
   const { resendVerification, refreshUser } = useAuth();
   const [msg, setMsg] = useState(null);
@@ -201,6 +222,7 @@ function VerifyNotice({ email }) {
 
 /* ---------- tab 1: account information ---------- */
 
+/* A titled box on the account page; `aside` sits on the right of the title. */
 function Section({ title, children, aside }) {
   return (
     <section className="account-section">
@@ -213,6 +235,9 @@ function Section({ title, children, aside }) {
   );
 }
 
+/* Name, email and password. These live in Firebase, not our database, so
+   they're saved through AuthContext. Google-only accounts can add a password
+   through Firebase's reset email. */
 function Details({ user, call }) {
   const { updateName, resetPassword } = useAuth();
   const [name, setName] = useState(user.displayName || "");
@@ -353,6 +378,9 @@ function PhoneForm({ call, onSaved }) {
 
 const EMPTY_ADDRESS = { label: "", name: "", line1: "", line2: "", city: "", region: "", postalCode: "", country: "CA", phone: "" };
 
+/* Up to MAX_ADDRESSES saved shipping addresses; the first is the default.
+   Every change sends the whole list (PUT /account/addresses) and shows what
+   the server saved, so the screen never drifts from the database. */
 function Addresses({ call }) {
   const [addresses, setAddresses] = useState(null);
   const [editing, setEditing] = useState(null); // an address being added/edited
@@ -482,6 +510,7 @@ function Addresses({ call }) {
   );
 }
 
+/* One labelled input in the address form; `wide` spans both columns. */
 function AddrField({ label, wide, ...input }) {
   return (
     <label className={`address-form__field${wide ? " is-wide" : ""}`}>
@@ -556,6 +585,9 @@ function ChangeEmail({ user, hasPassword, onDone }) {
   );
 }
 
+/* Saved cards, held by Stripe. "Add a card" opens Stripe's own page, so card
+   numbers never touch this site; on the way back (?card_session=) the card is
+   confirmed, then listed with only brand, last 4 and expiry. */
 function SavedCards({ call, verified }) {
   const [params, setParams] = useSearchParams();
   const cardSession = params.get("card_session");
@@ -650,6 +682,7 @@ function SavedCards({ call, verified }) {
   );
 }
 
+/* Stripe's card brand id ("visa", "amex"…) as people write it. */
 function brandName(brand) {
   const names = { visa: "Visa", mastercard: "Mastercard", amex: "Amex", discover: "Discover", jcb: "JCB", unionpay: "UnionPay" };
   return names[brand] || (brand ? brand[0].toUpperCase() + brand.slice(1) : "Card");
@@ -848,6 +881,8 @@ function OrderRow({ order, action, error, defaultOpen = false }) {
 
 /* ---------- tab 3: subscription ---------- */
 
+/* The Fight Card (newsletter) switch. Same subscriber list as the footer's
+   sign-up box; needs a verified email so nobody can subscribe someone else. */
 function Subscription({ call, verified, email }) {
   const [subscribed, setSubscribed] = useState(null);
   const [error, setError] = useState(null);
@@ -913,6 +948,10 @@ function Subscription({ call, verified, email }) {
 
 /* ---------- delete account (bottom-right corner) ---------- */
 
+/* Deletes the account in three steps, in this order: confirm the password
+   (or Google) again, DELETE /account on our backend while the token still
+   works, then delete the Firebase sign-in itself. Past orders are kept for
+   the shop's records but unlinked from the account (like guest orders). */
 function DeleteAccount({ user, call }) {
   const { reauthenticate, deleteAccount } = useAuth();
   const navigate = useNavigate();

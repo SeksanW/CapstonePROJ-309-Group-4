@@ -26,6 +26,9 @@ const dayFmt = (ymd) =>
 const when = (iso) =>
   iso ? new Date(iso).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
+/* The one-line summary above the progress bar, with a tone for its colour:
+   delivered, a problem, out for delivery, the arrival estimate, or simply
+   "on its way" / "waiting for the first carrier scan". */
 function headline(delivery) {
   if (delivery.stage === "delivered") return { text: `Delivered${delivery.deliveredAt ? ` ${when(delivery.deliveredAt)}` : ""}`, tone: "done" };
   if (delivery.stage === "problem")

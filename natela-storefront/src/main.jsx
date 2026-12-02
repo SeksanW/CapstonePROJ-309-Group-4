@@ -9,6 +9,12 @@ import { AuthProvider } from "./context/AuthContext";
 import { CurrencyProvider } from "./context/CurrencyContext";
 import "./styles/global.css";
 
+/* The app's starting point. Each provider loads one piece of shared state
+   once and hands it to every page inside it: the signed-in user (Auth), the
+   catalogue (Products), the editable page text (PageContent), the cart, and
+   the display currency. They don't depend on each other, so their order
+   doesn't matter; they only need to wrap <App />. */
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>

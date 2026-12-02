@@ -26,6 +26,9 @@ import Unsubscribe from "./pages/Unsubscribe";
 
 const TOP_BANNER_DEFAULT = "Serving to unleash the everyday warrior in you";
 
+/* The frame around every page: announcement bar, header, the page itself,
+   footer, chat widget, cookie banner and the "claim your guest orders"
+   prompt. Also records a page view for analytics on every route change. */
 function StoreLayout() {
   // Announcement bar text: admin → Main page edits → Top banner.
   // Until the real text is known (see PageContentContext `ready`), the bar

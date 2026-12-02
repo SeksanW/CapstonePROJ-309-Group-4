@@ -12,6 +12,8 @@ import { useEffect, useRef, useState } from "react";
 const KOI = "/images/story/koi-fabric.jpg";
 const CONTENT_DELAY_MS = 500;
 
+/* One bubble in the feed. An IntersectionObserver notices when it scrolls
+   into view: the heading shows at once, the images and text CONTENT_DELAY_MS later. */
 function Bubble({ stack, rootRef, onClose, onStore }) {
   const ref = useRef(null);
   const [headingVisible, setHeadingVisible] = useState(false);

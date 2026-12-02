@@ -24,6 +24,8 @@ const FALLBACK_RATES = Object.fromEntries(Object.entries(CURRENCIES).map(([code,
 
 const STORAGE_KEY = "natela-currency";
 
+/* The currency this shopper picked last time (only the choice is saved,
+   never the rates). Anything unknown or unreadable means CAD. */
 function readSaved() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);

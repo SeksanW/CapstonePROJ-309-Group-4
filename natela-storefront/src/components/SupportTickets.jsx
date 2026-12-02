@@ -82,6 +82,8 @@ export default function SupportTickets({ call }) {
   );
 }
 
+/* One ticket: a summary row that folds open into the conversation and a
+   reply box. A reply posts to the same messages route as the chat widget. */
 function Ticket({ ticket, open, onToggle, call, onUpdated }) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);

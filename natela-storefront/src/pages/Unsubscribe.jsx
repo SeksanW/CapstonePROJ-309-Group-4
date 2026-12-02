@@ -13,7 +13,12 @@ import { api } from "../lib/api";
                                                  (restock-alerts.js)
 
    A button rather than unsubscribing on page load, so an email scanner
-   opening the link can't unsubscribe someone by accident. */
+   opening the link can't unsubscribe someone by accident.
+
+   API calls (order-service, public; the token in the link is the proof):
+     POST /orders/reminders/:order/:token/unsubscribe   reminder emails
+     POST /newsletter/unsubscribe { email, token }      the Fight Card
+     POST /restock-alerts/:id/:token/stop               one restock alert */
 
 const KINDS = {
   reminder: {

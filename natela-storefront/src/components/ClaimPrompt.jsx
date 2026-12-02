@@ -22,6 +22,8 @@ import { api } from "../lib/api";
 const shortRef = (id) => `#${String(id).slice(-8).toUpperCase()}`;
 const dateFmt = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", year: "numeric" });
 
+/* "Already asked this account during this browser session" is remembered in
+   sessionStorage, so it resets when the tab is closed (next sign-in asks again). */
 const seenKey = (uid) => `natela:claim-asked:${uid}`;
 function alreadyAsked(uid) {
   try {

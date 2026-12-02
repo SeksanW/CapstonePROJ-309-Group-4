@@ -15,6 +15,13 @@ import { load, save } from "../lib/localStore";
    The bot answers on its own until it hands the conversation off to
    the owner. From then on this just polls for the owner's reply —
    there's no push mechanism on the backend.
+
+   API calls (support-service, through the gateway; always with the
+   X-Session-Id header, plus the Firebase token when signed in):
+     POST /chat/conversations                start a chat (greeting)
+     GET  /chat/conversations/:id            reopen it / poll every 12 s
+     POST /chat/conversations/:id/messages   send a message; the bot's
+                                             reply comes back in the answer
    --------------------------------------------------------- */
 
 const SESSION_KEY = "natela.chatSession";
@@ -26,6 +33,8 @@ const POLL_EVERY_MS = 12000;
    order number and checkout email (or look in a signed-in account). */
 const PRESET_QUESTIONS = ["Where's my order?", "Help me choose a size", "I'd like to return something"];
 
+/* This browser's anonymous chat id: made once, then reused, so a signed-out
+   visitor can come back to the same conversation. */
 function getSessionId() {
   let id = load(SESSION_KEY, null);
   if (!id) {

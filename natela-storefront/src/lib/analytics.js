@@ -16,6 +16,7 @@ import { gaEvent } from "./ga";
 const KEY = "natela.visit";
 const VISIT_GAP_MS = 30 * 60 * 1000;
 
+/* A random visit id. Falls back for old browsers without crypto.randomUUID. */
 function newId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()
@@ -92,6 +93,8 @@ const MK_KEY = "natela.mk";
 const MK_DAYS = 7;
 const MK_RE = /^(reminder|drop|restock)\.[A-Za-z0-9_-]{1,64}\.[a-z0-9-]{1,32}$/;
 
+/* Runs on page load (App.jsx): if the URL has a valid ?mk= tag, remember it
+   for 7 days and tell the backend (POST /analytics/email-click). */
 export function captureEmailClick(search = window.location.search) {
   try {
     const mk = new URLSearchParams(search).get("mk");
