@@ -7,6 +7,11 @@ import { BUNDLE_DEAL_ENABLED } from "../context/CartContext";
 import ProductCard from "../components/ProductCard";
 import ShortsIcon from "../components/ShortsIcon";
 import { track } from "../lib/analytics";
+import { imageSrcSet, sizedImage } from "../lib/images";
+
+/* Hero photo widths offered to the browser. It fills half the screen on
+   desktop and the whole width on phones (.hero__photo in global.css). */
+const HERO_WIDTHS = [640, 960, 1280, 1920, 2560];
 
 /* SCRUM-8 — Store page.
    The main page: hero, product grid, sale row, bundle deal (when on).
@@ -93,8 +98,13 @@ export default function Store() {
             // Fades in once downloaded rather than popping in (global.css).
             // `ref` covers a photo the browser already had cached, which can
             // finish loading before onLoad would fire.
+            // Resized copies, not the full-size upload (D-SW-053), and
+            // fetched first: it's the biggest thing on the page.
             <img
-              src={hero.image}
+              src={sizedImage(hero.image, 1600)}
+              srcSet={imageSrcSet(hero.image, HERO_WIDTHS)}
+              sizes="(max-width: 760px) 100vw, 50vw"
+              fetchpriority="high"
               alt=""
               onLoad={(event) => event.currentTarget.classList.add("is-loaded")}
               ref={(el) => el?.complete && el.naturalWidth > 0 && el.classList.add("is-loaded")}

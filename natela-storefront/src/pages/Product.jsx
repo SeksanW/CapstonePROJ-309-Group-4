@@ -9,6 +9,7 @@ import ProductDescription from "../components/ProductDescription";
 import SizeCareModal from "../components/SizeCareModal";
 import RestockNotice from "../components/RestockNotice";
 import ShareButton from "../components/ShareButton";
+import { imageSrcSet, sizedImage } from "../lib/images";
 
 /* /product/:id — one product. Reached by clicking a product card.
 
@@ -211,7 +212,17 @@ export default function Product() {
             onPointerUp={onSwipeEnd}
             onPointerCancel={() => (swipe.current = null)}
           >
-            {photos[photo] ? <img src={photos[photo]} alt={product.name} draggable={false} /> : <ShortsIcon size={200} />}
+            {photos[photo] ? (
+              <img
+                src={sizedImage(photos[photo], 1280)}
+                srcSet={imageSrcSet(photos[photo], [640, 960, 1280, 1920])}
+                sizes="(max-width: 760px) 100vw, 50vw"
+                alt={product.name}
+                draggable={false}
+              />
+            ) : (
+              <ShortsIcon size={200} />
+            )}
             {/* Tap/click the left or right half to go back / forward, or
                 swipe across the photo. */}
             {count > 1 && (
@@ -244,7 +255,7 @@ export default function Product() {
                   aria-pressed={index === photo}
                   onClick={() => setPhoto(index)}
                 >
-                  <img src={src} alt="" loading="lazy" />
+                  <img src={sizedImage(src, 240)} alt="" loading="lazy" />
                 </button>
               ))}
             </div>

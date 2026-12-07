@@ -200,6 +200,14 @@ export default function Cart() {
   const [checkoutError, setCheckoutError] = useState(null);
   const [guestEmail, setGuestEmail] = useState("");
   const guestEmailValid = EMAIL_RE.test(guestEmail.trim());
+  // The email box only complains once the shopper has left it, not while
+  // they're still typing the first letters (D-GS-033).
+  const [guestEmailTouched, setGuestEmailTouched] = useState(false);
+  const guestEmailError = !guestEmailTouched || guestEmailValid
+    ? null
+    : guestEmail.trim()
+      ? "Please enter a valid email, like name@example.com."
+      : "Enter your email to check out as a guest.";
 
   /* The problems listed are about the cart as it was — clear them once
      the shopper changes it. */
@@ -534,8 +542,16 @@ export default function Cart() {
                   placeholder="you@example.com"
                   value={guestEmail}
                   onChange={(event) => setGuestEmail(event.target.value)}
+                  onBlur={() => setGuestEmailTouched(true)}
                   autoComplete="email"
+                  aria-invalid={Boolean(guestEmailError)}
+                  aria-describedby={guestEmailError ? "guestEmailError" : undefined}
                 />
+                {guestEmailError && (
+                  <p id="guestEmailError" className="account-error" role="alert" style={{ fontSize: 12.5, marginTop: 6 }}>
+                    {guestEmailError}
+                  </p>
+                )}
               </div>
             )}
 

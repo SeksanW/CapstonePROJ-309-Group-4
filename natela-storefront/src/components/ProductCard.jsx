@@ -4,6 +4,7 @@ import { useCart } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { SIZES } from "../data/products";
 import ShortsIcon from "./ShortsIcon";
+import { imageSrcSet, sizedImage } from "../lib/images";
 
 /* One product tile. Reused on the store grid and anywhere else
    products are listed — this is the most repeated piece in the app.
@@ -60,7 +61,16 @@ export default function ProductCard({ product }) {
       <div className="card__media">
         <Link to={href} className="card__photo-link" aria-label={product.name}>
           <div className="card__ph">
-            {product.image ? <img src={product.image} alt={product.name} /> : <ShortsIcon />}
+            {product.image ? (
+              <img
+                src={sizedImage(product.image, 800)}
+                srcSet={imageSrcSet(product.image, [400, 600, 800, 1200])}
+                sizes="(max-width: 760px) 50vw, 25vw"
+                alt={product.name}
+              />
+            ) : (
+              <ShortsIcon />
+            )}
           </div>
         </Link>
 

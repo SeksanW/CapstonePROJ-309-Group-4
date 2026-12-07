@@ -49,19 +49,22 @@ const TABS = [
 
 const STATUS_LABEL = { paid: "Paid", shipped: "Shipped", cancelled: "Cancelled", delivered: "Delivered" };
 
-// Same list as the backend's SHIPPING_COUNTRIES (order-service schemas.js).
-const COUNTRIES = [
-  ["CA", "Canada"],
-  ["US", "United States"],
-  ["GB", "United Kingdom"],
-  ["AU", "Australia"],
-  ["NZ", "New Zealand"],
-  ["TH", "Thailand"],
-  ["IE", "Ireland"],
-  ["FR", "France"],
-  ["DE", "Germany"],
-  ["NL", "Netherlands"],
+// Same codes as the backend's SHIPPING_COUNTRIES (order-service schemas.js):
+// North America, Australia/New Zealand, Europe, Southeast Asia and East Asia.
+const COUNTRY_CODES = [
+  "CA", "US", "AU", "NZ",
+  "AD", "AL", "AT", "AX", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR",
+  "GB", "GG", "GI", "GR", "HR", "HU", "IE", "IM", "IS", "IT", "JE", "LI", "LT", "LU", "LV", "MC", "MD",
+  "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SJ", "SK", "SM", "UA", "VA", "XK",
+  "BN", "ID", "KH", "LA", "MM", "MY", "PH", "SG", "TH", "TL", "VN",
+  "CN", "HK", "JP", "KR", "MN", "MO", "TW",
 ];
+// [code, name] for the address form: Canada first, then A–Z by name. The
+// names come from the browser (Intl.DisplayNames), so they're never misspelt.
+const regionName = new Intl.DisplayNames(["en"], { type: "region" });
+const COUNTRIES = COUNTRY_CODES.map((code) => [code, regionName.of(code) || code]).sort(([codeA, nameA], [codeB, nameB]) =>
+  codeA === "CA" ? -1 : codeB === "CA" ? 1 : nameA.localeCompare(nameB)
+);
 const MAX_ADDRESSES = 5;
 
 const dateFmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "short", day: "numeric" });
