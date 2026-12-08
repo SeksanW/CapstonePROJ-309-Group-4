@@ -126,7 +126,14 @@ export function AuthProvider({ children }) {
       signUp: async ({ name, email, password }) => {
         const { user: created } = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name?.trim()) await updateProfile(created, { displayName: name.trim() });
-        await sendEmailVerification(created, continueUrl("/account"));
+        // The account exists by now, so a failed verification email mustn't
+        // look like a failed sign-up: the account page's "Resend email"
+        // button tries again (and shows why if it fails).
+        try {
+          await sendEmailVerification(created, continueUrl("/account"));
+        } catch (err) {
+          console.error("Verification email wasn't sent:", err?.code || err);
+        }
         setVersion((prevVersion) => prevVersion + 1);
         return created;
       },
@@ -218,6 +225,12 @@ export function authErrorMessage(err) {
       return "For security, please sign out and back in, then try again.";
     case "auth/operation-not-allowed":
       return "That isn't switched on for this store yet.";
+    case "auth/unauthorized-continue-uri":
+    case "auth/invalid-continue-uri":
+    case "auth/unauthorized-domain":
+      return "This website isn't on the sign-in service's allowed list yet (Firebase → Authentication → Settings → Authorized domains).";
+    case "auth/quota-exceeded":
+      return "We've sent too many emails for now. Please try again later.";
     case "auth/network-request-failed":
       return "Couldn't reach the sign-in service. Check your connection and try again.";
     default:
