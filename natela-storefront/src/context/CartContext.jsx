@@ -62,6 +62,16 @@ export const MAX_QTY_PER_LINE = 20;
    so a medium and a large of the same shorts are separate lines. */
 const lineKey = (productId, size) => `${productId}__${size}`;
 
+/* The offer rule a cart of `count` pairs gets, or null. An email offer
+   carries `rules` (e.g. 10% off any pair, $15 off 2+); the biggest it
+   fits wins, as on the server (pricing.js). */
+export function bestRule(offer, count) {
+  const rules = offer?.rules?.length ? offer.rules : offer ? [offer] : [];
+  const fits = rules.filter((rule) => count >= rule.minPairs);
+  if (!fits.length) return null;
+  return [...fits].sort((first, second) => second.minPairs - first.minPairs || second.value - first.value)[0];
+}
+
 export function CartProvider({ children }) {
   /* Kept in the browser so it survives a refresh and the trip to
      Stripe and back. Shoppers can fill it before signing in. */
@@ -132,7 +142,7 @@ export function CartProvider({ children }) {
         method: "POST",
         body: {
           items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
-          ...(offer && { offer: { id: offer.id, token: offer.token } }),
+          ...(offer && { offer: { id: offer.id, token: offer.token, ...(offer.from && { from: offer.from }) } }),
           ...(promo && { promoCode: promo.code }),
           ...(shipToReady && {
             shipTo: { country: shipTo.country, postalCode: shipTo.postalCode.trim() },
@@ -275,10 +285,10 @@ export function CartProvider({ children }) {
     const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
     const bundleDeal = BUNDLE_DEAL_ENABLED && count >= BUNDLE_MIN_ITEMS ? BUNDLE_DISCOUNT : 0;
     // Same rule as the server: one discount, whichever is bigger.
-    const fromOffer =
-      offer && count >= offer.minPairs
-        ? Math.min(subtotal, offer.kind === "percent" ? Math.round(subtotal * offer.value) / 100 : offer.value)
-        : 0;
+    // An offer from another marketing email can have several rules
+    // (bestRule: the biggest this cart fits); the cart reminder's has one.
+    const rule = offer ? bestRule(offer, count) : null;
+    const fromOffer = rule ? Math.min(subtotal, rule.kind === "percent" ? Math.round(subtotal * rule.value) / 100 : rule.value) : 0;
     // A promo code the server has already checked (kind/value known).
     const fromPromo =
       promo?.kind && subtotal > 0 && subtotal >= (promo.minSubtotal || 0)

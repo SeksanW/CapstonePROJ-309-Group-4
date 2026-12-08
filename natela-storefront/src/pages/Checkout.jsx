@@ -222,7 +222,7 @@ export default function CheckoutPanel() {
         body: {
           items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
           ...(!accountCheckout && { guestEmail: email.trim() }),
-          ...(offer && { offer: { id: offer.id, token: offer.token } }),
+          ...(offer && { offer: { id: offer.id, token: offer.token, ...(offer.from && { from: offer.from }) } }),
           ...(promo && { promoCode: promo.code }),
           ...(emailClick() && { marketing: emailClick() }),
           analyticsSessionId: visitId(),

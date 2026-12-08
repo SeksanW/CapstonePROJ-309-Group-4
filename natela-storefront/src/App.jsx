@@ -7,6 +7,7 @@ import Footer from "./components/Footer";
 import ChatWidget from "./components/ChatWidget";
 import CartDrawer from "./components/CartDrawer";
 import ClaimPrompt from "./components/ClaimPrompt";
+import EmailDiscountLink from "./components/EmailDiscountLink";
 import Store from "./pages/Store";
 import Cart from "./pages/Cart";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
@@ -65,6 +66,8 @@ function StoreLayout() {
       <CartDrawer />
       {/* Signed in with guest orders under this email: offer to claim them. */}
       <ClaimPrompt />
+      {/* A discount or promo code from an email link (?offer= / ?promo=). */}
+      <EmailDiscountLink />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import CartSizePicker from "../components/CartSizePicker";
-import { useCart, money as moneyCad, MAX_QTY_PER_LINE, BUNDLE_DEAL_ENABLED } from "../context/CartContext";
+import { useCart, bestRule, money as moneyCad, MAX_QTY_PER_LINE, BUNDLE_DEAL_ENABLED } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
 import { api } from "../lib/api";
@@ -83,11 +83,18 @@ function useResumeLink() {
 /* "30% off" / "$15 off". */
 const offerLabel = (offer) => (offer.kind === "percent" ? `${offer.value}% off` : `$${offer.value} off`);
 const offerEnds = (offer) => new Date(offer.expiresAt).toLocaleDateString("en-CA", { month: "long", day: "numeric" });
+/* "10% off any pair · $15 off 2+ pairs" (an email offer with several rules). */
+const rulesText = (offer) =>
+  [...(offer.rules?.length ? offer.rules : [offer])]
+    .sort((first, second) => first.minPairs - second.minPairs)
+    .map((rule) => `${offerLabel(rule)} ${rule.minPairs > 1 ? `${rule.minPairs}+ pairs` : offer.rules?.length > 1 ? "any pair" : "your order"}`)
+    .join(" · ");
 
 /* The welcome-back discount from the email: applied, or how many more
    pairs it needs. Also says when one was dropped (expired, used). */
 function OfferBanner() {
-  const { offer, clearOffer, offerNotice, dismissOfferNotice } = useCart();
+  const { offer, clearOffer, offerNotice, dismissOfferNotice, totals } = useCart();
+  const totalPairs = totals?.count ?? 0;
   if (!offer && !offerNotice) return null;
   if (!offer) {
     return (
@@ -99,17 +106,21 @@ function OfferBanner() {
       </div>
     );
   }
+  // The rule this cart gets now (several-rule offers), else the offer itself.
+  const current = bestRule(offer, totalPairs) || offer;
   return (
     <div className={`notice offer-banner${offer.applied ? " is-applied" : ""}`} role="status">
-      <div className="offer-banner__tag">{offerLabel(offer)}</div>
+      <div className="offer-banner__tag">{offerLabel(current)}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13.5, fontWeight: 600 }}>
           {offer.applied
-            ? "Your welcome-back discount is applied"
+            ? offer.from === "email"
+              ? "Your discount from our email is applied"
+              : "Your welcome-back discount is applied"
             : `Add ${offer.missingPairs} more ${offer.missingPairs === 1 ? "pair" : "pairs"} to get your discount`}
         </div>
         <div style={{ fontSize: 12.5, color: "var(--ink-muted)" }}>
-          From our email: {offerLabel(offer)} {offer.minPairs > 1 ? `${offer.minPairs}+ pairs` : "your order"}, until {offerEnds(offer)}. Checkout with the
+          From our email: {rulesText(offer)}, until {offerEnds(offer)}. Checkout with the
           same email it was sent to.
         </div>
       </div>
