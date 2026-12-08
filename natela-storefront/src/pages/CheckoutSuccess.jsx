@@ -74,7 +74,7 @@ export default function CheckoutSuccess() {
         title="The payment didn't go through"
         text="Nothing was charged. Go back to checkout to try again or choose another way to pay."
         action={
-          <Link className="btn btn--grad" to="/checkout">
+          <Link className="btn btn--grad" to="/cart">
             Back to checkout
           </Link>
         }

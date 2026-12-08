@@ -1,28 +1,30 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import CartSizePicker from "../components/CartSizePicker";
-import ShippingPicker from "../components/ShippingPicker";
 import { useCart, money as moneyCad, MAX_QTY_PER_LINE, BUNDLE_DEAL_ENABLED } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
-import { useAuth, isVerified } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { track } from "../lib/analytics";
 import ShortsIcon from "../components/ShortsIcon";
 
-/* SCRUM-5 — Cart.
-   Change sizes and quantities, apply a promo code, and pick where it ships
-   and the delivery option (ShippingPicker): its live price is in the total
-   here before checkout. "Checkout" opens our own checkout page
-   (Checkout.jsx: contact, address, then card / Apple Pay / Google Pay or
-   PayPal), signed in or as a guest. The bundle discount is worked out in
-   CartContext for display; the server recalculates everything.
+// The checkout column brings Stripe's and PayPal's libraries: loaded only
+// once there's something in the cart, so the shop itself stays quick.
+const CheckoutPanel = lazy(() => import("./Checkout"));
+
+/* SCRUM-5 — Cart and checkout, on one page.
+   Left: the items (change size and quantity, remove), the promo code and
+   the totals. Right: the checkout (Checkout.jsx): contact, shipping
+   address, delivery option with its live price, then card / Apple Pay /
+   Google Pay or PayPal. Signed in or as a guest. The bundle discount is
+   worked out in CartContext for display; the server recalculates
+   everything.
 
    API call (order-service, through the gateway):
      GET  /orders/reminders/:id/:token   "Complete your order" email link:
                                   puts that cart back (useResumeLink)
    The live totals come from POST /orders/quote, sent by CartContext on
-   every cart change, not from this page. */
+   every cart change and whenever the address changes, not from this page. */
 
 /* Turns order-service's 409 details into lines the shopper can act on. */
 function describeProblem(problem, items) {
@@ -195,15 +197,11 @@ export default function Cart() {
     shipTo,
     shipping,
     shippingMethod,
-    readyToCheckout,
   } = useCart();
   const chosenShipping = shipping?.options.find((option) => option.id === shippingMethod) ?? null;
   const resumeNote = useResumeLink();
   const { money, currency, ratesDate } = useCurrency();
   const { products } = useProducts();
-  const { user } = useAuth();
-  const accountCheckout = isVerified(user);
-  const navigate = useNavigate();
 
   useEffect(() => {
     track("cart_view");
@@ -362,6 +360,86 @@ export default function Cart() {
           </div>
           )}
 
+          {/* Promo code and the totals, under the items. */}
+          <div className="cart-totals">
+            <PromoField />
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              paddingBottom: 18,
+              borderBottom: "1px solid var(--line)",
+            }}
+          >
+            <div className="summary-row">
+              <span>Subtotal</span>
+              <span>{money(totals.subtotal)}</span>
+            </div>
+            {totals.bundleDiscount > 0 && (
+              <div className="summary-row" style={{ color: "var(--brand-red)" }}>
+                <span>Bundle discount</span>
+                <span style={{ fontWeight: 500 }}>
+                  −{money(totals.bundleDiscount)}
+                </span>
+              </div>
+            )}
+            {totals.offerDiscount > 0 && (
+              <div className="summary-row" style={{ color: "var(--brand-red)" }}>
+                <span>Welcome-back discount</span>
+                <span style={{ fontWeight: 500 }}>−{money(totals.offerDiscount)}</span>
+              </div>
+            )}
+            {totals.promoDiscount > 0 && (
+              <div className="summary-row" style={{ color: "var(--brand-red)" }}>
+                <span>Promo code {promo?.code}</span>
+                <span style={{ fontWeight: 500 }}>−{money(totals.promoDiscount)}</span>
+              </div>
+            )}
+            <div className="summary-row">
+              <span>Shipping{chosenShipping ? ` (${[chosenShipping.carrier, chosenShipping.service].filter(Boolean).join(" ")})` : ""}</span>
+              <span>{totals.shippingChosen ? (totals.shipping === 0 ? "Free" : money(totals.shipping)) : "Choose a delivery option"}</span>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              padding: "18px 0 4px",
+            }}
+          >
+            <span style={{ fontSize: 15, fontWeight: 600 }}>Total</span>
+            <span style={{ fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.02em" }}>
+              {money(totals.total)}
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--ink-faint)", marginBottom: 24 }}>
+            {checkingPrices && <div aria-live="polite">Checking prices…</div>}
+            {currency === "CAD"
+              ? "Canadian dollars. This is the total you'll pay."
+              : `Approximate ${currency} prices${ratesDate ? ` (exchange rate of ${ratesDate})` : ""}. You'll be charged exactly ${moneyCad(totals.total)} CAD.`}
+            {shipTo.country !== "CA" && " Import duties or taxes, if any, are collected by the carrier on delivery."}
+          </div>
+          {/* The server's quote found lines that can't be ordered (sold
+              out, removed). Shown before checkout so the shopper can fix
+              the cart first; checkout would refuse with the same list. */}
+          {cartProblems.length > 0 && (
+            <div
+              role="alert"
+              className="notice"
+              style={{ marginBottom: 14, flexDirection: "column", alignItems: "flex-start", gap: 4 }}
+            >
+              {cartProblems.map((problem) => (
+                <div key={`${problem.productId}__${problem.size}`} style={{ fontSize: 13, color: "var(--brand-red)" }}>
+                  {describeProblem(problem, items)}
+                </div>
+              ))}
+            </div>
+          )}
+          </div>
+
           <div style={{ marginTop: 26 }}>
             <Link to="/" style={{ fontSize: 13.5, fontWeight: 500, borderBottom: "1px solid var(--ink)" }}>
               ← Continue shopping
@@ -369,152 +447,17 @@ export default function Cart() {
           </div>
         </div>
 
-        {/* ---------- RIGHT: SUMMARY ---------- */}
+        {/* ---------- RIGHT: CHECKOUT (contact, address, delivery, payment) ---------- */}
         <div>
-          <div className="panel" style={{ padding: 26 }}>
-            <h2 className="h3" style={{ marginBottom: 22 }}>
-              Order summary
-            </h2>
-
-            <PromoField />
-
-            <ShippingPicker money={money} />
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-                paddingBottom: 18,
-                borderBottom: "1px solid var(--line)",
-              }}
-            >
-              <div className="summary-row">
-                <span>Subtotal</span>
-                <span>{money(totals.subtotal)}</span>
-              </div>
-              {totals.bundleDiscount > 0 && (
-                <div className="summary-row" style={{ color: "var(--brand-red)" }}>
-                  <span>Bundle discount</span>
-                  <span style={{ fontWeight: 500 }}>
-                    −{money(totals.bundleDiscount)}
-                  </span>
-                </div>
-              )}
-              {totals.offerDiscount > 0 && (
-                <div className="summary-row" style={{ color: "var(--brand-red)" }}>
-                  <span>Welcome-back discount</span>
-                  <span style={{ fontWeight: 500 }}>−{money(totals.offerDiscount)}</span>
-                </div>
-              )}
-              {totals.promoDiscount > 0 && (
-                <div className="summary-row" style={{ color: "var(--brand-red)" }}>
-                  <span>Promo code {promo?.code}</span>
-                  <span style={{ fontWeight: 500 }}>−{money(totals.promoDiscount)}</span>
-                </div>
-              )}
-              <div className="summary-row">
-                <span>Shipping{chosenShipping ? ` (${[chosenShipping.carrier, chosenShipping.service].filter(Boolean).join(" ")})` : ""}</span>
-                <span>{totals.shippingChosen ? (totals.shipping === 0 ? "Free" : money(totals.shipping)) : "Choose above"}</span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                padding: "18px 0 4px",
-              }}
-            >
-              <span style={{ fontSize: 15, fontWeight: 600 }}>Total</span>
-              <span style={{ fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.02em" }}>
-                {money(totals.total)}
-              </span>
-            </div>
-            <div style={{ fontSize: 12, color: "var(--ink-faint)", marginBottom: 24 }}>
-              {checkingPrices && <div aria-live="polite">Checking prices…</div>}
-              {currency === "CAD"
-                ? "Canadian dollars. This is the total you'll pay at checkout."
-                : `Approximate ${currency} prices${ratesDate ? ` (exchange rate of ${ratesDate})` : ""}. You'll be charged exactly ${moneyCad(totals.total)} CAD at checkout.`}
-              {shipTo.country !== "CA" && " Import duties or taxes, if any, are collected by the carrier on delivery."}
-            </div>
-
-            {/* The server's quote found lines that can't be ordered (sold
-                out, removed). Shown before checkout so the shopper can fix
-                the cart first; checkout would refuse with the same list. */}
-            {cartProblems.length > 0 && (
-              <div
-                role="alert"
-                className="notice"
-                style={{ marginBottom: 14, flexDirection: "column", alignItems: "flex-start", gap: 4 }}
-              >
-                {cartProblems.map((problem) => (
-                  <div key={`${problem.productId}__${problem.size}`} style={{ fontSize: 13, color: "var(--brand-red)" }}>
-                    {describeProblem(problem, items)}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <button
-              className="btn btn--grad btn--block btn--lg"
-              onClick={() => navigate("/checkout")}
-              // Wait for the server's prices and a delivery option, so the
-              // total on the checkout page is the one shown here.
-              disabled={!readyToCheckout || checkingPrices || cartProblems.length > 0}
-            >
-              Checkout
-            </button>
-            <div
-              style={{
-                textAlign: "center",
-                fontSize: 12,
-                color: "var(--ink-faint)",
-                margin: "10px 0 0",
-              }}
-            >
-              {accountCheckout ? (
-                `Signed in as ${user.email}`
-              ) : user ? (
-                <>
-                  Signed in as {user.email}, not verified yet: you'll check out as a guest.
-                </>
-              ) : (
-                <>
-                  Have an account?{" "}
-                  <Link to="/account/sign-in?next=/cart" style={{ textDecoration: "underline" }}>
-                    Sign in
-                  </Link>{" "}
-                  or{" "}
-                  <Link to="/account/sign-in?mode=create&next=/cart" style={{ textDecoration: "underline" }}>
-                    create one
-                  </Link>{" "}
-                  to track orders and save cards, or check out as a guest.
-                </>
-              )}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 8,
-                marginTop: 20,
-                paddingTop: 18,
-                borderTop: "1px solid var(--line)",
-                fontSize: 11.5,
-                color: "var(--ink-faint)",
-                lineHeight: 1.5,
-              }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true">
-                <rect x="4" y="11" width="16" height="10" rx="2" />
-                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-              </svg>
-              Secure checkout. Card details are handled by our payment provider
-              and never stored by Natela Fit.
-            </div>
+          <Suspense fallback={<div className="panel co-panel muted">Loading checkout…</div>}>
+            <CheckoutPanel />
+          </Suspense>
+          <div className="co-secure">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg>
+            Secure checkout. Card details go straight to our payment provider and are never seen or stored by Natela Fit.
           </div>
         </div>
       </div>

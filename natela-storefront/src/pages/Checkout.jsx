@@ -4,7 +4,6 @@ import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
 import ShippingPicker from "../components/ShippingPicker";
-import ShortsIcon from "../components/ShortsIcon";
 import { useCart, money } from "../context/CartContext";
 import { useAuth, isVerified } from "../context/AuthContext";
 import { api } from "../lib/api";
@@ -12,12 +11,15 @@ import { COUNTRIES, postalOk, postalRule } from "../lib/countries";
 import { track, visitId, emailClick } from "../lib/analytics";
 import { pendingCheckout, savePendingCheckout } from "../lib/pendingCheckout";
 
-/* Our own checkout page, like a regular store: contact, shipping address,
-   delivery option, then the way to pay. Everything is charged in CAD, and
-   the total shown here is exactly the total charged.
+/* The checkout half of the one-page cart (Cart.jsx shows the items,
+   promo code and totals on the left; this is the right-hand column):
+   contact, shipping address, delivery option, then the way to pay.
+   Everything is charged in CAD, and the total shown is exactly the total
+   charged. Loaded only when the cart has items (it brings Stripe's and
+   PayPal's libraries).
 
    Ways to pay (each shows only if its keys are set on order-service):
-     Card / Apple Pay / Google Pay   Stripe's Payment Element on this page
+     Card / Apple Pay / Google Pay   Stripe's Payment Element
      PayPal                          PayPal's button, which opens its window
 
    API calls (order-service, through the gateway):
@@ -63,6 +65,14 @@ function formProblems({ email, needEmail, address, shipTo }) {
   return problems;
 }
 
+/* For the "still needed" popup: each problem's field and its name. */
+const FIELD_IDS = { email: "co-email", name: "co-name", line1: "co-line1", city: "co-city", region: "co-region", postalCode: "co-postal", phone: "co-phone" };
+function fieldLabel(field, country) {
+  if (field === "region") return country === "CA" ? "Province" : "State";
+  if (field === "postalCode") return postalRule(country).label.replace(" (optional)", "");
+  return { email: "Email address", name: "Full name", line1: "Street address", city: "City", phone: "Phone number" }[field];
+}
+
 /* Turns order-service's 409 stock details into lines the shopper can act on. */
 function describeProblem(problem, items) {
   const item = items.find((cartItem) => cartItem.productId === problem.productId && cartItem.size === problem.size);
@@ -73,7 +83,7 @@ function describeProblem(problem, items) {
   return `${name} is no longer available. Go back to your cart to remove it.`;
 }
 
-export default function Checkout() {
+export default function CheckoutPanel() {
   const cart = useCart();
   const { items, totals, checkingPrices, cartProblems, offer, promo, shipTo, setShipTo, shipping, shippingMethod, readyToCheckout } = cart;
   const { user, ready } = useAuth();
@@ -87,6 +97,7 @@ export default function Checkout() {
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [touched, setTouched] = useState({});
   const [showAllProblems, setShowAllProblems] = useState(false);
+  const [missing, setMissing] = useState(null); // the "still needed" popup: { items, note }
   const [error, setError] = useState(null); // { message, details? }
   const [customerSession, setCustomerSession] = useState(undefined); // undefined = still asking
 
@@ -161,6 +172,17 @@ export default function Checkout() {
           ? "Choose a delivery option above first."
           : null;
 
+  /* Pay was clicked but the order can't go yet: highlight every problem and
+     pop up the list of what's still needed. `extra` adds what only the
+     payment form knows (e.g. the card details). */
+  function askForMissing(extra = []) {
+    setShowAllProblems(true);
+    const items = Object.keys(problems).map((field) => ({ id: FIELD_IDS[field], label: fieldLabel(field, shipTo.country) }));
+    if (!readyToCheckout && !checkingPrices && !problems.postalCode) items.push({ id: "co-delivery", label: "A delivery option" });
+    items.push(...extra);
+    setMissing({ items, note: items.length ? null : notReadyReason || "Your total is updating. Wait a second and try again." });
+  }
+
   const update = (field) => (event) => setAddress((prev) => ({ ...prev, [field]: event.target.value }));
   const blur = (field) => () => setTouched((prev) => ({ ...prev, [field]: true }));
 
@@ -213,36 +235,14 @@ export default function Checkout() {
     navigate(`/checkout/success?order=${encodeURIComponent(orderId)}&token=${encodeURIComponent(token)}`, { state: { order } });
   }
 
-  if (items.length === 0) {
-    return (
-      <div className="page" style={{ paddingBlock: 64 }}>
-        <h1 className="h1" style={{ fontSize: "2rem", marginBottom: 8 }}>
-          Checkout
-        </h1>
-        <div className="panel empty" style={{ marginTop: 32 }}>
-          <p style={{ fontWeight: 500, marginBottom: 6, color: "var(--ink)" }}>Your cart is empty</p>
-          <Link to="/" className="btn btn--grad" style={{ marginTop: 16 }}>
-            Shop all shorts
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   const rule = postalRule(shipTo.country);
   const cents = Math.round(totals.total * 100);
 
   return (
-    <div className="page" style={{ paddingBlock: 44 }}>
-      <Link to="/cart" className="co-back">
-        ← Back to cart
-      </Link>
-      <h1 className="h1" style={{ fontSize: "2rem", margin: "10px 0 30px" }}>
+    <div className="panel co-panel">
+      <h2 className="h3" style={{ marginBottom: 22 }}>
         Checkout
-      </h1>
-
-      <div className="cart-split">
-        {/* ---------- LEFT: DETAILS AND PAYMENT ---------- */}
+      </h2>
         <div>
           {/* Contact */}
           <section className="co-section" aria-labelledby="co-contact">
@@ -265,7 +265,7 @@ export default function Checkout() {
                     </>
                   ) : (
                     <>
-                      Have an account? <Link to="/account/sign-in?next=/checkout">Sign in</Link> to track orders and use saved cards and addresses.
+                      Have an account? <Link to="/account/sign-in?next=/cart">Sign in</Link> to track orders and use saved cards and addresses.
                     </>
                   )}
                 </p>
@@ -346,8 +346,8 @@ export default function Checkout() {
           </section>
 
           {/* Delivery */}
-          <section className="co-section" aria-labelledby="co-delivery">
-            <h2 id="co-delivery" className="co-section__title">
+          <section className="co-section" aria-labelledby="co-delivery" id="co-delivery-section">
+            <h2 id="co-delivery" className="co-section__title" tabIndex={-1}>
               Delivery
             </h2>
             <ShippingPicker money={money} fields={false} />
@@ -367,14 +367,6 @@ export default function Checkout() {
                 {error.details?.length ? error.details.map((problem) => <div key={`${problem.productId}__${problem.size}`}>{describeProblem(problem, items)}</div>) : error.message}
               </div>
             )}
-            {cartProblems.length > 0 && !error && (
-              <div role="alert" className="notice co-error">
-                {cartProblems.map((problem) => (
-                  <div key={`${problem.productId}__${problem.size}`}>{describeProblem(problem, items)}</div>
-                ))}
-              </div>
-            )}
-
             {!config ? (
               <p className="co-muted">Loading payment options…</p>
             ) : config.error || (!config.stripe && !config.paypal) ? (
@@ -396,7 +388,7 @@ export default function Checkout() {
                           appearance: { theme: "stripe", variables: { colorPrimary: "#e93e3a", borderRadius: "6px", fontFamily: "inherit" } },
                         }}
                       >
-                        <StripePay canPay={canPay} total={totals.total} onInvalid={() => setShowAllProblems(true)} formOk={formOk} startCheckout={startCheckout} finish={finish} setError={setError} />
+                        <StripePay canPay={canPay} total={totals.total} onInvalid={askForMissing} formOk={formOk} startCheckout={startCheckout} finish={finish} setError={setError} />
                       </Elements>
                     ) : null}
                   </PayChoice>
@@ -404,7 +396,7 @@ export default function Checkout() {
                 {config.paypal && (
                   <PayChoice id="paypal" method={method} setMethod={setMethod} title="PayPal" hint="Pay with your PayPal account or Pay Later">
                     <PayPalScriptProvider options={{ clientId: config.paypal.clientId, currency: "CAD", intent: "capture", components: "buttons" }}>
-                      <PayPalPay canPay={canPay} notReadyReason={notReadyReason} total={totals.total} formOk={formOk} onInvalid={() => setShowAllProblems(true)} startCheckout={startCheckout} finish={finish} setError={setError} />
+                      <PayPalPay canPay={canPay} total={totals.total} formOk={formOk} onInvalid={askForMissing} startCheckout={startCheckout} finish={finish} setError={setError} />
                     </PayPalScriptProvider>
                   </PayChoice>
                 )}
@@ -413,8 +405,51 @@ export default function Checkout() {
           </section>
         </div>
 
-        {/* ---------- RIGHT: ORDER SUMMARY ---------- */}
-        <OrderSummary />
+      {missing && <MissingInfo {...missing} onClose={() => setMissing(null)} />}
+    </div>
+  );
+}
+
+/* The popup after clicking Pay with something missing. Closing it jumps
+   to the first missing field. */
+function MissingInfo({ items, note, onClose }) {
+  const okRef = useRef(null);
+  const close = () => {
+    onClose();
+    const target = items.find((item) => item.id) && document.getElementById(items.find((item) => item.id).id);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.focus({ preventScroll: true });
+    }
+  };
+  useEffect(() => {
+    okRef.current?.focus();
+    const onKeyDown = (event) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="co-popup__overlay" onClick={close}>
+      <div className="co-popup" role="alertdialog" aria-modal="true" aria-labelledby="co-popup-title" onClick={(event) => event.stopPropagation()}>
+        <h2 id="co-popup-title" className="co-popup__title">
+          {items.length ? "Almost there" : "One moment"}
+        </h2>
+        {items.length ? (
+          <>
+            <p className="co-muted">To place your order, please add:</p>
+            <ul className="co-popup__list">
+              {items.map((item) => (
+                <li key={item.label}>{item.label}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="co-muted">{note}</p>
+        )}
+        <button ref={okRef} type="button" className="btn btn--grad btn--block" onClick={close}>
+          {items.length ? "Fill these in" : "OK"}
+        </button>
       </div>
     </div>
   );
@@ -465,13 +500,16 @@ function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
 
   async function pay(event) {
     event.preventDefault();
-    if (!formOk) return onInvalid();
-    if (!stripe || !elements || !canPay) return;
+    if (!stripe || !elements) return;
     setBusy(true);
     setError(null);
     try {
-      const { error: formError } = await elements.submit(); // checks the card fields first
-      if (formError) return;
+      // Stripe checks the card fields first (and marks what's wrong in red).
+      const { error: cardError } = await elements.submit();
+      if (!formOk || !canPay || cardError) {
+        onInvalid(cardError ? [{ id: null, label: "Card details (see the payment form)" }] : []);
+        return;
+      }
       const started = await startCheckout("stripe");
       const back = `${window.location.origin}/checkout/success?order=${encodeURIComponent(started.orderId)}&token=${encodeURIComponent(started.token)}`;
       const { error: payError, paymentIntent } = await stripe.confirmPayment({
@@ -496,7 +534,7 @@ function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
   return (
     <form onSubmit={pay}>
       <PaymentElement options={{ layout: "tabs", fields: { billingDetails: { address: "if_required" } } }} />
-      <button type="submit" className="btn btn--grad btn--block btn--lg" style={{ marginTop: 18 }} disabled={busy || !stripe || (formOk && !canPay)}>
+      <button type="submit" className="btn btn--grad btn--block btn--lg" style={{ marginTop: 18 }} disabled={busy || !stripe}>
         {busy ? "Processing…" : `Pay ${money(total)} CAD`}
       </button>
     </form>
@@ -505,7 +543,7 @@ function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
 
 /* PayPal: its button opens PayPal's window. The order is saved when the
    window opens (createOrder) and captured when the shopper approves. */
-function PayPalPay({ canPay, notReadyReason, formOk, total, onInvalid, startCheckout, finish, setError }) {
+function PayPalPay({ canPay, formOk, total, onInvalid, startCheckout, finish, setError }) {
   const started = useRef(null);
   const [busy, setBusy] = useState(false);
   // Redraw the button when the amount changes, so PayPal shows the right total.
@@ -521,13 +559,8 @@ function PayPalPay({ canPay, notReadyReason, formOk, total, onInvalid, startChec
         /* PayPal opens its window the moment the button is clicked, then asks
            this. Rejecting closes the window again, so always say why. */
         onClick={(_data, actions) => {
-          if (!formOk) {
+          if (!formOk || !canPay) {
             onInvalid();
-            setError({ message: "Fill in the highlighted fields above, then click PayPal again." });
-            return actions.reject();
-          }
-          if (!canPay) {
-            setError({ message: notReadyReason || "Your total is still updating. Wait a second and click PayPal again." });
             return actions.reject();
           }
           setError(null);
@@ -563,74 +596,5 @@ function PayPalPay({ canPay, notReadyReason, formOk, total, onInvalid, startChec
         }}
       />
     </>
-  );
-}
-
-/* The right-hand column: what's in the order and the total charged. */
-function OrderSummary() {
-  const { items, totals, promo, shipping, shippingMethod, checkingPrices } = useCart();
-  const chosen = shipping?.options.find((option) => option.id === shippingMethod) ?? null;
-  return (
-    <div>
-      <div className="panel co-summary">
-        <h2 className="h3" style={{ marginBottom: 18 }}>
-          Order summary
-        </h2>
-        <div className="co-lines">
-          {items.map((item) => (
-            <div key={item.key} className="co-line">
-              <div className="co-line__thumb">
-                {item.image ? <img src={item.image} alt="" /> : <ShortsIcon size={30} stroke={2} />}
-                <span className="co-line__qty">{item.qty}</span>
-              </div>
-              <div className="co-line__text">
-                <div className="co-line__name">{item.name}</div>
-                <div className="co-muted">Size {item.size}</div>
-              </div>
-              <div className="co-line__price">{money(item.price * item.qty)}</div>
-            </div>
-          ))}
-        </div>
-        <div className="co-rows">
-          <div className="summary-row">
-            <span>Subtotal</span>
-            <span>{money(totals.subtotal)}</span>
-          </div>
-          {totals.bundleDiscount > 0 && (
-            <div className="summary-row co-discount">
-              <span>Bundle discount</span>
-              <span>−{money(totals.bundleDiscount)}</span>
-            </div>
-          )}
-          {totals.offerDiscount > 0 && (
-            <div className="summary-row co-discount">
-              <span>Welcome-back discount</span>
-              <span>−{money(totals.offerDiscount)}</span>
-            </div>
-          )}
-          {totals.promoDiscount > 0 && (
-            <div className="summary-row co-discount">
-              <span>Promo code {promo?.code}</span>
-              <span>−{money(totals.promoDiscount)}</span>
-            </div>
-          )}
-          <div className="summary-row">
-            <span>Shipping{chosen ? ` (${[chosen.carrier, chosen.service].filter(Boolean).join(" ")})` : ""}</span>
-            <span>{totals.shippingChosen ? (totals.shipping === 0 ? "Free" : money(totals.shipping)) : "Enter your address"}</span>
-          </div>
-        </div>
-        <div className="co-total">
-          <span>Total</span>
-          <span>
-            <small>CAD</small> {money(totals.total)}
-          </span>
-        </div>
-        {checkingPrices && (
-          <div className="co-muted" aria-live="polite">
-            Checking prices…
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
