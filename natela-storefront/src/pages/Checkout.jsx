@@ -150,6 +150,16 @@ export default function Checkout() {
   const formOk = Object.keys(problems).length === 0;
   const show = (field) => (showAllProblems || touched[field]) && problems[field];
   const canPay = ready && formOk && readyToCheckout && !checkingPrices && cartProblems.length === 0;
+  // Why paying can't start yet, for the PayPal button (it can't be greyed out).
+  const notReadyReason = !ready
+    ? "Still loading your account. Try again in a second."
+    : cartProblems.length > 0
+      ? "Something in your cart is no longer available. Go back to your cart to fix it."
+      : checkingPrices
+        ? "Your total is updating. Wait a second and click PayPal again."
+        : !readyToCheckout
+          ? "Choose a delivery option above first."
+          : null;
 
   const update = (field) => (event) => setAddress((prev) => ({ ...prev, [field]: event.target.value }));
   const blur = (field) => () => setTouched((prev) => ({ ...prev, [field]: true }));
@@ -394,7 +404,7 @@ export default function Checkout() {
                 {config.paypal && (
                   <PayChoice id="paypal" method={method} setMethod={setMethod} title="PayPal" hint="Pay with your PayPal account or Pay Later">
                     <PayPalScriptProvider options={{ clientId: config.paypal.clientId, currency: "CAD", intent: "capture", components: "buttons" }}>
-                      <PayPalPay canPay={canPay} total={totals.total} formOk={formOk} onInvalid={() => setShowAllProblems(true)} startCheckout={startCheckout} finish={finish} setError={setError} />
+                      <PayPalPay canPay={canPay} notReadyReason={notReadyReason} total={totals.total} formOk={formOk} onInvalid={() => setShowAllProblems(true)} startCheckout={startCheckout} finish={finish} setError={setError} />
                     </PayPalScriptProvider>
                   </PayChoice>
                 )}
@@ -495,7 +505,7 @@ function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
 
 /* PayPal: its button opens PayPal's window. The order is saved when the
    window opens (createOrder) and captured when the shopper approves. */
-function PayPalPay({ canPay, formOk, total, onInvalid, startCheckout, finish, setError }) {
+function PayPalPay({ canPay, notReadyReason, formOk, total, onInvalid, startCheckout, finish, setError }) {
   const started = useRef(null);
   const [busy, setBusy] = useState(false);
   // Redraw the button when the amount changes, so PayPal shows the right total.
@@ -508,15 +518,32 @@ function PayPalPay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
       <PayPalButtons
         style={{ layout: "vertical", shape: "rect", label: "pay", height: 46 }}
         forceReRender={forceReRender}
+        /* PayPal opens its window the moment the button is clicked, then asks
+           this. Rejecting closes the window again, so always say why. */
         onClick={(_data, actions) => {
           if (!formOk) {
             onInvalid();
+            setError({ message: "Fill in the highlighted fields above, then click PayPal again." });
             return actions.reject();
           }
-          return canPay ? actions.resolve() : actions.reject();
+          if (!canPay) {
+            setError({ message: notReadyReason || "Your total is still updating. Wait a second and click PayPal again." });
+            return actions.reject();
+          }
+          setError(null);
+          return actions.resolve();
         }}
         createOrder={async () => {
-          started.current = await startCheckout("paypal");
+          try {
+            started.current = await startCheckout("paypal");
+          } catch (err) {
+            console.error("[checkout] PayPal: starting the order failed", err);
+            throw err; // startCheckout already put the reason on the page
+          }
+          if (!started.current?.paypalOrderId) {
+            setError({ message: "PayPal couldn't start (no PayPal order came back). Please try again or pay by card." });
+            throw new Error("No PayPal order id");
+          }
           return started.current.paypalOrderId;
         }}
         onApprove={async () => {
@@ -530,8 +557,9 @@ function PayPalPay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
         }}
         onCancel={() => setError({ message: "PayPal was closed before paying. Nothing was charged." })}
         onError={(err) => {
+          console.error("[checkout] PayPal error", err);
           // startCheckout already showed its own message (stock, shipping…).
-          if (!err?.status) setError({ message: "PayPal couldn't start. Please try again or choose another way to pay." });
+          if (!err?.status) setError({ message: `PayPal couldn't start${err?.message ? ` (${err.message})` : ""}. Please try again or choose another way to pay.` });
         }}
       />
     </>
