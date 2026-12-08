@@ -402,6 +402,10 @@ export default function CheckoutPanel() {
                 )}
               </div>
             )}
+            <p className="co-muted co-legal">
+              By placing your order, you agree to our <Link to="/refund-policy">refund policy</Link> and{" "}
+              <Link to="/privacy-policy">privacy policy</Link>. We use your details only to process and deliver your order.
+            </p>
           </section>
         </div>
 

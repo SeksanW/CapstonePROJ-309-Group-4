@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 
 /* /unsubscribe — the "Unsubscribe" link at the bottom of our marketing
-   emails (backend: order-service). Three kinds:
+   emails (backend: order-service). Four kinds:
 
      ?order=<id>&t=<token>                       the abandoned-checkout
                                                  reminder (cart-reminders.js)
@@ -11,6 +11,8 @@ import { api } from "../lib/api";
                                                  Fight Card (campaigns.js)
      ?restock=<alert id>&t=<token>               one back-in-stock alert
                                                  (restock-alerts.js)
+     ?flow=<run id>&t=<token>                    the welcome or post-purchase
+                                                 emails (email-flows.js)
 
    A button rather than unsubscribing on page load, so an email scanner
    opening the link can't unsubscribe someone by accident.
@@ -18,7 +20,8 @@ import { api } from "../lib/api";
    API calls (order-service, public; the token in the link is the proof):
      POST /orders/reminders/:order/:token/unsubscribe   reminder emails
      POST /newsletter/unsubscribe { email, token }      the Fight Card
-     POST /restock-alerts/:id/:token/stop               one restock alert */
+     POST /restock-alerts/:id/:token/stop               one restock alert
+     POST /newsletter/flows/unsubscribe { run, token }  welcome / post-purchase */
 
 const KINDS = {
   reminder: {
@@ -31,6 +34,11 @@ const KINDS = {
     ask: "Stop this alert? We won't email you when this item is back in stock.",
     done: (who) => <>Alert stopped. We won't email {who} about this item coming back.</>,
   },
+  flow: {
+    title: "Unsubscribe",
+    ask: "Stop these emails? You won't get any more welcome or follow-up emails from us.",
+    done: (who) => <>You're unsubscribed. We won't send {who} any more of these emails.</>,
+  },
   fightcard: {
     title: "The Fight Card",
     ask: "Leave the Fight Card? You'll stop getting our sales and new drops by email.",
@@ -41,7 +49,8 @@ const KINDS = {
 export default function Unsubscribe() {
   const [params] = useSearchParams();
   const token = params.get("t");
-  const kind = params.get("list") === "fightcard" ? "fightcard" : params.get("restock") ? "restock" : "reminder";
+  const flow = params.get("flow");
+  const kind = params.get("list") === "fightcard" ? "fightcard" : params.get("restock") ? "restock" : flow ? "flow" : "reminder";
   const restock = params.get("restock");
   const order = params.get("order");
   const listEmail = params.get("email");
@@ -55,6 +64,8 @@ export default function Unsubscribe() {
       const res =
         kind === "fightcard"
           ? await api("/newsletter/unsubscribe", { method: "POST", body: { email: listEmail, token } })
+          : kind === "flow"
+          ? await api("/newsletter/flows/unsubscribe", { method: "POST", body: { run: flow, token } })
           : kind === "restock"
           ? await api(`/restock-alerts/${encodeURIComponent(restock)}/${encodeURIComponent(token)}/stop`, { method: "POST" })
           : await api(`/orders/reminders/${encodeURIComponent(order)}/${encodeURIComponent(token)}/unsubscribe`, { method: "POST" });
@@ -65,7 +76,7 @@ export default function Unsubscribe() {
     }
   }
 
-  const valid = Boolean(token && (kind === "fightcard" ? listEmail : kind === "restock" ? restock : order));
+  const valid = Boolean(token && (kind === "fightcard" ? listEmail : kind === "restock" ? restock : kind === "flow" ? flow : order));
   return (
     <div className="page" style={{ paddingBlock: 64, maxWidth: 560 }}>
       <h1 className="h1" style={{ fontSize: "2rem", marginBottom: 12 }}>

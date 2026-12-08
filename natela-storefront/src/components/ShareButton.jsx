@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { gaEvent } from "../lib/ga";
 
 /* ---------------------------------------------------------
    Share button beside the product name (product page).
@@ -8,9 +7,6 @@ import { gaEvent } from "../lib/ga";
    sheet — Messages, WhatsApp, Instagram, AirDrop… — with a link straight
    to this product page.
    Otherwise: copies the link and shows "Link copied ✓" for a moment.
-
-   Counted in Google Analytics as its standard `share` event (only when
-   the shopper has accepted analytics, like the other GA events).
    --------------------------------------------------------- */
 
 const COPIED_MS = 2000;
@@ -27,7 +23,6 @@ export default function ShareButton({ product }) {
     if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
       try {
         await navigator.share(data);
-        gaEvent("share", { method: "share_sheet", content_type: "product", item_id: String(product.id) });
       } catch {
         /* closed the share sheet without sharing — nothing to do */
       }
@@ -41,7 +36,6 @@ export default function ShareButton({ product }) {
       window.prompt("Copy this link:", url);
       return;
     }
-    gaEvent("share", { method: "copy_link", content_type: "product", item_id: String(product.id) });
     setCopied(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), COPIED_MS);

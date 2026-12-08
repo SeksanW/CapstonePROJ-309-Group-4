@@ -6,7 +6,6 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ChatWidget from "./components/ChatWidget";
 import CartDrawer from "./components/CartDrawer";
-import ConsentBanner from "./components/ConsentBanner";
 import ClaimPrompt from "./components/ClaimPrompt";
 import Store from "./pages/Store";
 import Cart from "./pages/Cart";
@@ -15,6 +14,7 @@ import Product from "./pages/Product";
 import About from "./pages/About";
 import Guides from "./pages/Guides";
 import RefundPolicy from "./pages/RefundPolicy";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Contact from "./pages/Contact";
 import SignIn from "./pages/SignIn";
 import Account from "./pages/Account";
@@ -63,7 +63,6 @@ function StoreLayout() {
       <Footer />
       <ChatWidget />
       <CartDrawer />
-      <ConsentBanner />
       {/* Signed in with guest orders under this email: offer to claim them. */}
       <ClaimPrompt />
     </div>
@@ -81,6 +80,7 @@ export default function App() {
         <Route path="/size-guide" element={<Guides tab="size" />} />
         <Route path="/care-guide" element={<Guides tab="care" />} />
         <Route path="/refund-policy" element={<RefundPolicy />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/contact" element={<Contact />} />
         {/* Checkout is part of the cart page now; old links land there. */}
         <Route path="/checkout" element={<Navigate to="/cart" replace />} />

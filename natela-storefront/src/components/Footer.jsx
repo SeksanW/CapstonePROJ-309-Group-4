@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import DesignModal from "./DesignModal";
-import { GA_ID } from "../lib/ga";
-import { OPEN_CONSENT_EVENT } from "./ConsentBanner";
 import { usePageSection } from "../context/PageContentContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
@@ -18,6 +16,7 @@ export const LINKS_DEFAULTS = {
 const pages = {
   "Our story": "/about",
   "Refund policy": "/refund-policy",
+  "Privacy policy": "/privacy-policy",
   Contact: "/contact",
   "Size chart & care": "/size-guide",
 };
@@ -28,9 +27,8 @@ const columns = [
     head: "SHOP",
     links: ["All shorts", "New arrivals", "On sale", "Bundles"],
   },
-  // "Cookie settings" reopens the analytics consent banner (only when GA is on).
-  { head: "BRAND", links: ["Our story", "Design", "Instagram", ...(GA_ID ? ["Cookie settings"] : [])] },
-  { head: "HELP", links: ["Refund policy", "Contact", "Size chart & care"] },
+  { head: "BRAND", links: ["Our story", "Design", "Instagram"] },
+  { head: "HELP", links: ["Refund policy", "Privacy policy", "Contact", "Size chart & care"] },
 ];
 
 
@@ -72,18 +70,6 @@ export default function Footer() {
                   <Link key={link} to={pages[link]}>
                     {link}
                   </Link>
-                ) : link === "Cookie settings" ? (
-                  <a
-                    key={link}
-                    href="#cookies"
-                    role="button"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      window.dispatchEvent(new Event(OPEN_CONSENT_EVENT));
-                    }}
-                  >
-                    {link}
-                  </a>
                 ) : link === "Instagram" ? (
                   <a key={link} href={links.instagram} target="_blank" rel="noopener noreferrer" className="footer__social">
                     <InstagramIcon />

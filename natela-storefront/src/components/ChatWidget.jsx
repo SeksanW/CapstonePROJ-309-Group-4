@@ -13,7 +13,10 @@ import { load, save } from "../lib/localStore";
    CheckoutSuccess.jsx authenticate other calls.
 
    The bot answers on its own until it hands the conversation off to
-   the owner. From then on this just polls for the owner's reply —
+   the owner. It's a scripted bot (support-service bot.js, no AI): its
+   messages can carry `options`, quick-reply buttons shown under the
+   newest one, which send their label as the shopper's message. Typing
+   works too. From then on this just polls for the owner's reply —
    there's no push mechanism on the backend.
 
    API calls (support-service, through the gateway; always with the
@@ -28,10 +31,18 @@ const SESSION_KEY = "natela.chatSession";
 const CONVERSATION_KEY = "natela.chatConversation";
 const POLL_EVERY_MS = 12000;
 
-/* Tappable starter questions under the greeting, until the shopper sends
-   their first message. "Where's my order?" leads the bot to ask for the
-   order number and checkout email (or look in a signed-in account). */
+/* Starter buttons for an older chat whose greeting has no `options`. */
 const PRESET_QUESTIONS = ["Where's my order?", "Help me choose a size", "I'd like to return something"];
+
+/* The quick replies to show: the newest message's own options while the
+   bot is answering, or the starter buttons on an old-style greeting. */
+function quickReplies(conversation) {
+  if (!conversation || conversation.status !== "bot") return [];
+  const last = conversation.messages[conversation.messages.length - 1];
+  if (last?.role !== "assistant") return [];
+  if (last.options?.length) return last.options;
+  return conversation.messages.some((message) => message.role === "user") ? [] : PRESET_QUESTIONS;
+}
 
 /* This browser's anonymous chat id: made once, then reused, so a signed-out
    visitor can come back to the same conversation. */
@@ -211,11 +222,11 @@ export default function ChatWidget() {
                 {message.text}
               </div>
             ))}
-            {conversation?.status === "bot" && !conversation.messages.some((message) => message.role === "user") && (
-              <div className="chat-presets" role="group" aria-label="Suggested questions">
-                {PRESET_QUESTIONS.map((search) => (
-                  <button key={search} type="button" className="chat-preset" onClick={() => send(search)} disabled={sending}>
-                    {search}
+            {quickReplies(conversation).length > 0 && !sending && (
+              <div className="chat-presets" role="group" aria-label="Quick replies">
+                {quickReplies(conversation).map((option) => (
+                  <button key={option} type="button" className="chat-preset" onClick={() => send(option)}>
+                    {option}
                   </button>
                 ))}
               </div>
@@ -243,7 +254,7 @@ export default function ChatWidget() {
           >
             <input
               className="fld"
-              placeholder="Ask about sizing, shipping or a return…"
+              placeholder="Type a message or tap an option…"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               disabled={starting || sending}
