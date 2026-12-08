@@ -501,17 +501,29 @@ function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
+  // Which payment tab is open (card, google_pay, apple_pay, link…) and
+  // whether it's filled in, from the Payment Element's change events.
+  const [method, setMethod] = useState({ type: "card", complete: false });
 
   async function pay(event) {
     event.preventDefault();
     if (!stripe || !elements) return;
+    // Our own fields first, before anything from Stripe: elements.submit()
+    // opens the Google Pay / Apple Pay sheet straight away, so calling it
+    // first showed the wallet before the "please add…" popup.
+    if (!formOk || !canPay) {
+      const cardMissing = method.type === "card" && !method.complete;
+      onInvalid(cardMissing ? [{ id: null, label: "Card details (see the payment form)" }] : []);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      // Stripe checks the card fields first (and marks what's wrong in red).
+      // Now Stripe: checks the card (marking what's wrong in red), or opens
+      // the wallet sheet for Google Pay / Apple Pay.
       const { error: cardError } = await elements.submit();
-      if (!formOk || !canPay || cardError) {
-        onInvalid(cardError ? [{ id: null, label: "Card details (see the payment form)" }] : []);
+      if (cardError) {
+        onInvalid([{ id: null, label: "Card details (see the payment form)" }]);
         return;
       }
       const started = await startCheckout("stripe");
@@ -537,7 +549,10 @@ function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
 
   return (
     <form onSubmit={pay}>
-      <PaymentElement options={{ layout: "tabs", fields: { billingDetails: { address: "if_required" } } }} />
+      <PaymentElement
+        options={{ layout: "tabs", fields: { billingDetails: { address: "if_required" } } }}
+        onChange={(change) => setMethod({ type: change.value?.type || "card", complete: change.complete })}
+      />
       <button type="submit" className="btn btn--grad btn--block btn--lg" style={{ marginTop: 18 }} disabled={busy || !stripe}>
         {busy ? "Processing…" : `Pay ${money(total)} CAD`}
       </button>
