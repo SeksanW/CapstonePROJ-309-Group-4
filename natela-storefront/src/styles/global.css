@@ -4595,3 +4595,31 @@ tbody tr:hover {
 .email-discount-note--warn { background: #fff4ec; color: var(--ink); border: 1px solid #fbb040; }
 .email-discount-note a { color: inherit; font-weight: 700; text-decoration: underline; white-space: nowrap; }
 .email-discount-note button { background: none; border: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; }
+
+/* ---------- preview of unsaved "Main page edits" (components/PreviewBar) ---------- */
+.preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 9px 16px;
+  background: var(--brand-yellow, #fbb040);
+  color: var(--brand-black);
+  font-size: 13px;
+}
+.preview-bar--expired { background: #fdecea; }
+.preview-bar button {
+  margin-left: auto;
+  background: var(--brand-black);
+  color: var(--brand-white);
+  border: none;
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -25,6 +25,57 @@ const WAIT_MS = 3000;
 
 const PageContentContext = createContext(null);
 
+/* ---------------------------------------------------------
+   Preview of unsaved "Main page edits": the admin's Preview button opens
+   the store with ?preview=<id>.<token>. This tab then shows that draft
+   (GET /page-content/preview/:id/:token) instead of the live content, on
+   every page, until "Exit preview" or the draft expires. The link is kept
+   in sessionStorage (this tab only), so shoppers never see a draft, and
+   the draft never goes in the cache above.
+   --------------------------------------------------------- */
+const PREVIEW_KEY = "natela.pagePreview";
+const PREVIEW_PARAM = /^([A-Za-z0-9]{1,64})\.([a-f0-9]{32})$/;
+
+/* The preview link this tab is showing ({ id, token }), or null. A new
+   ?preview= in the address wins over one kept from before. */
+function previewLink() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("preview");
+    const raw = fromUrl || window.sessionStorage.getItem(PREVIEW_KEY);
+    const match = raw ? PREVIEW_PARAM.exec(raw) : null;
+    if (!match) return null;
+    window.sessionStorage.setItem(PREVIEW_KEY, raw);
+    if (fromUrl) {
+      // Out of the address bar, so a copied link doesn't carry it on.
+      const url = new URL(window.location.href);
+      url.searchParams.delete("preview");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    return { id: match[1], token: match[2] };
+  } catch {
+    return null;
+  }
+}
+
+/* Is this tab previewing a draft? (Its visits aren't counted in analytics.) */
+export function isPreviewing() {
+  try {
+    return Boolean(window.sessionStorage.getItem(PREVIEW_KEY) || new URLSearchParams(window.location.search).get("preview"));
+  } catch {
+    return false;
+  }
+}
+
+/* Leaves preview mode in this tab and shows the live store again. */
+export function exitPreview() {
+  try {
+    window.sessionStorage.removeItem(PREVIEW_KEY);
+  } catch {
+    /* storage blocked: nothing kept anyway */
+  }
+  window.location.reload();
+}
+
 export function PageContentProvider({ children }) {
   const [cached] = useState(() => load(CACHE_KEY, null));
   const [content, setContent] = useState(cached ?? {});
@@ -34,16 +85,34 @@ export function PageContentProvider({ children }) {
      when there's a cached copy; otherwise when the server answers, fails,
      or WAIT_MS passes, whichever comes first. */
   const [ready, setReady] = useState(Boolean(cached));
+  const [link] = useState(previewLink);
+  // { expiresAt } while showing a draft; { expired: true } if the link is
+  // no good any more (the live content shows instead); null otherwise.
+  const [preview, setPreview] = useState(link ? { loading: true } : null);
 
   useEffect(() => {
     let cancelled = false;
     const giveUp = setTimeout(() => setReady(true), WAIT_MS);
-    api("/page-content")
-      .then((data) => {
+    const live = () =>
+      api("/page-content").then((data) => {
         if (cancelled) return;
         setContent(data ?? {});
         save(CACHE_KEY, data ?? {});
-      })
+      });
+    const load = link
+      ? api(`/page-content/preview/${encodeURIComponent(link.id)}/${encodeURIComponent(link.token)}`)
+          .then((data) => {
+            if (cancelled) return;
+            setContent(data.content ?? {});
+            setPreview({ expiresAt: data.expiresAt });
+          })
+          .catch(() => {
+            if (cancelled) return;
+            setPreview({ expired: true });
+            return live();
+          })
+      : live();
+    load
       .catch((err) => {
         if (!cancelled) setError(err.message);
       })
@@ -59,7 +128,17 @@ export function PageContentProvider({ children }) {
     };
   }, []);
 
-  const value = useMemo(() => ({ content, loading, error, ready }), [content, loading, error, ready]);
+  // Search engines: never index a preview.
+  useEffect(() => {
+    if (!preview) return undefined;
+    const tag = document.createElement("meta");
+    tag.name = "robots";
+    tag.content = "noindex";
+    document.head.appendChild(tag);
+    return () => tag.remove();
+  }, [preview]);
+
+  const value = useMemo(() => ({ content, loading, error, ready, preview }), [content, loading, error, ready, preview]);
 
   return <PageContentContext.Provider value={value}>{children}</PageContentContext.Provider>;
 }

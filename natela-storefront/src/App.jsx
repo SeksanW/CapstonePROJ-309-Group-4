@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect } from "react";
 import { Routes, Route, Navigate, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { track, captureEmailClick } from "./lib/analytics";
-import { usePageContent } from "./context/PageContentContext";
+import { isPreviewing, usePageContent } from "./context/PageContentContext";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ChatWidget from "./components/ChatWidget";
 import CartDrawer from "./components/CartDrawer";
 import ClaimPrompt from "./components/ClaimPrompt";
 import EmailDiscountLink from "./components/EmailDiscountLink";
+import PreviewBar from "./components/PreviewBar";
 import Store from "./pages/Store";
 import Cart from "./pages/Cart";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
@@ -49,6 +50,8 @@ function StoreLayout() {
     if (navType !== "POP") window.scrollTo(0, 0);
   }, [pathname, navType]);
   useEffect(() => {
+    // The owner checking a preview isn't a shopper visit.
+    if (isPreviewing()) return;
     track("page_view");
     // Arrived from a marketing email link (?mk=): count the click.
     captureEmailClick();
@@ -56,6 +59,8 @@ function StoreLayout() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
+      {/* Previewing unsaved "Main page edits" from the admin (this tab only). */}
+      <PreviewBar />
       <div className="topbar">{topText}</div>
       <Header />
       <main style={{ flex: 1 }}>
