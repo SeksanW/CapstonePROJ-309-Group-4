@@ -8,9 +8,14 @@ import { authErrorMessage, isSignInCancelled, useAuth } from "../context/AuthCon
 
 const MIN_PASSWORD = 8;
 
-/* Only a path on this site, so ?next= can't bounce shoppers elsewhere. */
+/* Only a path on this site, so ?next= can't bounce shoppers elsewhere.
+   Browsers read "/\evil.com" like "//evil.com" (another site), so no
+   backslashes at all, and no control characters (tabs/newlines are
+   stripped by URL parsing and could hide a second slash). */
 function safeNext(value) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/account";
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/account";
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) return "/account";
+  return value;
 }
 
 export default function SignIn() {
