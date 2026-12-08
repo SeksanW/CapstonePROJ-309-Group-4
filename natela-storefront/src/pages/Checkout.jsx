@@ -100,6 +100,8 @@ export default function CheckoutPanel() {
   const [missing, setMissing] = useState(null); // the "still needed" popup: { items, note }
   const [error, setError] = useState(null); // { message, details? }
   const [customerSession, setCustomerSession] = useState(undefined); // undefined = still asking
+  // Times Stripe's payment form failed to load and was rebuilt (also its React key).
+  const [payFormRetries, setPayFormRetries] = useState(0);
 
   useEffect(() => {
     track("checkout_view");
@@ -148,6 +150,27 @@ export default function CheckoutPanel() {
     // applySaved only reads the setters; run once per sign-in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, accountCheckout, user?.uid]);
+
+  /* Stripe's payment form couldn't load. Usually the saved-cards session
+     expired (Stripe gives it 30 minutes, and a cart can stay open longer):
+     the first time, get a fresh one and rebuild the form; after that,
+     rebuild it without saved cards so the shopper can still type a card. */
+  async function onPayFormError(event) {
+    console.error("Stripe payment form didn't load:", event?.error?.message || event);
+    const tries = payFormRetries + 1;
+    setPayFormRetries(tries);
+    if (tries > 1 || !customerSession || !user) {
+      setCustomerSession(null);
+      return;
+    }
+    try {
+      const token = await user.getIdToken();
+      const result = await api("/orders/checkout/customer-session", { method: "POST", token });
+      setCustomerSession(result.clientSecret);
+    } catch {
+      setCustomerSession(null);
+    }
+  }
 
   function applySaved(saved, { onlyIfEmpty = false } = {}) {
     setAddress((prev) => {
@@ -379,6 +402,8 @@ export default function CheckoutPanel() {
                       <p className="co-muted">Loading…</p>
                     ) : cents > 0 ? (
                       <Elements
+                        // A new key rebuilds the form: Stripe can't swap the session on a live one.
+                        key={`pay-${payFormRetries}`}
                         stripe={stripeFor(config.stripe.publishableKey)}
                         options={{
                           mode: "payment",
@@ -388,7 +413,7 @@ export default function CheckoutPanel() {
                           appearance: { theme: "stripe", variables: { colorPrimary: "#e93e3a", borderRadius: "6px", fontFamily: "inherit" } },
                         }}
                       >
-                        <StripePay canPay={canPay} total={totals.total} onInvalid={askForMissing} formOk={formOk} startCheckout={startCheckout} finish={finish} setError={setError} />
+                        <StripePay canPay={canPay} total={totals.total} onInvalid={askForMissing} formOk={formOk} startCheckout={startCheckout} finish={finish} setError={setError} onLoadError={onPayFormError} />
                       </Elements>
                     ) : null}
                   </PayChoice>
@@ -497,7 +522,7 @@ function PayChoice({ id, method, setMethod, title, hint, children }) {
    check the form, save the order and get its PaymentIntent, then let
    Stripe confirm it (a bank's card check may open; some wallets redirect
    and come back to the success page). */
-function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, setError }) {
+function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, setError, onLoadError }) {
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -552,6 +577,7 @@ function StripePay({ canPay, formOk, total, onInvalid, startCheckout, finish, se
       <PaymentElement
         options={{ layout: "tabs", fields: { billingDetails: { address: "if_required" } } }}
         onChange={(change) => setMethod({ type: change.value?.type || "card", complete: change.complete })}
+        onLoadError={onLoadError}
       />
       <button type="submit" className="btn btn--grad btn--block btn--lg" style={{ marginTop: 18 }} disabled={busy || !stripe}>
         {busy ? "Processing…" : `Pay ${money(total)} CAD`}
