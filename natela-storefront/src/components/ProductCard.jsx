@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
-import { SIZES } from "../data/products";
+import { sizesOf } from "../data/products";
 import ShortsIcon from "./ShortsIcon";
 import { imageSrcSet, sizedImage } from "../lib/images";
 
@@ -46,7 +46,10 @@ export default function ProductCard({ product }) {
   const onSale = product.comparePrice && product.comparePrice > product.price;
   const href = `/product/${product.id}`;
   const stockFor = (sizeName) => product.stock?.[sizeName] ?? 0;
-  const soldOut = SIZES.every((size) => stockFor(size) === 0);
+  const sizes = sizesOf(product);
+  const soldOut = sizes.every((size) => stockFor(size) === 0);
+  // The quick-add fan has room for 4 sizes; more than that, pick on the product page.
+  const quickAdd4 = sizes.length <= 4;
 
   function quickAdd(size) {
     // Shows the small "Added to cart" card under the header (AddedToast)
@@ -74,7 +77,7 @@ export default function ProductCard({ product }) {
           </div>
         </Link>
 
-        {!soldOut && (
+        {!soldOut && quickAdd4 && (
           <div
             className={`quick-add${quickOpen ? " is-open" : ""}`}
             /* Hover only for a real mouse. On a phone a tap also fires an
@@ -85,13 +88,13 @@ export default function ProductCard({ product }) {
             onPointerLeave={(event) => event.pointerType === "mouse" && closeSoon()}
           >
             <div className="quick-add__sizes" role="group" aria-label={`Quick add ${product.name}`}>
-              {SIZES.map((size) => {
+              {sizes.map((size, slot) => {
                 const inStock = stockFor(size) > 0;
                 return (
                   <button
                     key={size}
                     type="button"
-                    className={`quick-add__size--${size}`}
+                    className={`quick-add__slot--${slot}`}
                     disabled={!inStock}
                     tabIndex={quickOpen ? 0 : -1}
                     aria-label={inStock ? `Add size ${size} to cart` : `Size ${size} is sold out`}

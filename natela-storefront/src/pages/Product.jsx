@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useProducts } from "../context/ProductsContext";
 import { useCart, MAX_QTY_PER_LINE } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
-import { SIZES } from "../data/products";
+import { SIZES, sizesOf } from "../data/products";
 import ShortsIcon from "../components/ShortsIcon";
 import ProductDescription from "../components/ProductDescription";
 import SizeCareModal from "../components/SizeCareModal";
@@ -151,7 +151,8 @@ export default function Product() {
 
   const onSale = product.comparePrice && product.comparePrice > product.price;
   const stockFor = (sizeName) => product.stock?.[sizeName] ?? 0;
-  const soldOut = SIZES.every((eachSize) => stockFor(eachSize) === 0);
+  const sizes = sizesOf(product);
+  const soldOut = sizes.every((eachSize) => stockFor(eachSize) === 0);
   const left = size ? stockFor(size) : null;
   const sizeSoldOut = size !== null && left === 0;
   const maxQty = size ? Math.min(MAX_QTY_PER_LINE, left) : MAX_QTY_PER_LINE;
@@ -301,7 +302,7 @@ export default function Product() {
                 Size{size ? `: ${size}` : ""}
               </span>
               <div className="pdp__sizes" role="group" aria-labelledby="pdp-size-label">
-                {SIZES.map((sizeOption) => {
+                {sizes.map((sizeOption) => {
                   const inStock = stockFor(sizeOption) > 0;
                   return (
                     <button

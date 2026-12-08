@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
    (GET /chat/tickets). The shopper doesn't have to wait in the chat for
    an answer: they can come back here anytime to read the reply and
    answer it (we also email them when the team replies). When the team
-   marks a ticket resolved it disappears from this list.
+   marks a ticket resolved it disappears from this list, and so does one
+   the shopper closes themselves ("Mark as resolved", which moves it to
+   the admin's Resolved tab).
 
    Replies go through the same route as the chat widget
    (POST /chat/conversations/:id/messages), so the widget and this list
@@ -55,7 +57,7 @@ export default function SupportTickets({ call }) {
     <section className="tickets" id="support-tickets">
       <p className="account-copy">
         Questions you've passed to our team. No need to wait around: we'll email you when we reply, and you can
-        answer here anytime. A ticket disappears once it's resolved.
+        answer here anytime. A ticket disappears once it's resolved. All sorted? Mark it resolved yourself.
       </p>
       {tickets === null ? (
         <p className="muted">Loading…</p>
@@ -87,6 +89,7 @@ export default function SupportTickets({ call }) {
 function Ticket({ ticket, open, onToggle, call, onUpdated }) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [resolving, setResolving] = useState(false);
   const [error, setError] = useState(null);
   const msgsRef = useRef(null);
   const panelId = `ticket-${ticket.id}`;
@@ -119,6 +122,21 @@ function Ticket({ ticket, open, onToggle, call, onUpdated }) {
       setError(err.message);
     } finally {
       setSending(false);
+    }
+  }
+
+  /* All sorted: close the ticket. It moves to the team's Resolved list
+     and drops off this one. */
+  async function resolve() {
+    if (!window.confirm("Mark this ticket as resolved? It will be closed. You can always start a new chat if you need us again.")) return;
+    setResolving(true);
+    setError(null);
+    try {
+      const conversation = await call(`/chat/conversations/${encodeURIComponent(ticket.id)}/resolve`, { method: "POST" });
+      onUpdated(conversation);
+    } catch (err) {
+      setError(err.message);
+      setResolving(false);
     }
   }
 
@@ -156,10 +174,16 @@ function Ticket({ ticket, open, onToggle, call, onUpdated }) {
               maxLength={2000}
               aria-label="Reply to this ticket"
             />
-            <button className="btn btn--grad" type="submit" disabled={sending || !draft.trim()}>
+            <button className="btn btn--grad" type="submit" disabled={sending || resolving || !draft.trim()}>
               {sending ? "Sending…" : "Send"}
             </button>
           </form>
+          <div className="ticket__resolve">
+            <span>Question answered?</span>
+            <button type="button" className="btn btn--outline" onClick={resolve} disabled={sending || resolving}>
+              {resolving ? "Closing…" : "Mark as resolved"}
+            </button>
+          </div>
           {error && <p className="account-error">{error}</p>}
         </div>
       </div>

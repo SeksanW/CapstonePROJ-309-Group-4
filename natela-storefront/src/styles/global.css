@@ -1480,10 +1480,12 @@ tbody tr:hover {
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.3s;
 }
-.quick-add__size--S { grid-area: S; transform: translateX(84px); }
-.quick-add__size--M { grid-area: M; transform: translateX(42px); }
-.quick-add__size--L { grid-area: L; transform: translateY(42px); }
-.quick-add__size--XL { grid-area: XL; transform: translateY(84px); }
+/* The product's sizes in order, smallest in the first slot (ProductCard;
+   up to 4, so S M L XL sit as drawn above). */
+.quick-add__slot--0 { grid-area: S; transform: translateX(84px); }
+.quick-add__slot--1 { grid-area: M; transform: translateX(42px); }
+.quick-add__slot--2 { grid-area: L; transform: translateY(42px); }
+.quick-add__slot--3 { grid-area: XL; transform: translateY(84px); }
 .quick-add.is-open .quick-add__sizes button {
   opacity: 1;
   visibility: visible;
@@ -4400,6 +4402,20 @@ tbody tr:hover {
 .ticket__form .fld {
   flex: 1;
   min-width: 0;
+}
+/* "Question answered? [Mark as resolved]" under the reply box. */
+.ticket__resolve {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.ticket__resolve .btn {
+  padding: 7px 14px;
+  font-size: 12.5px;
 }
 @media (max-width: 560px) {
   .ticket__head {

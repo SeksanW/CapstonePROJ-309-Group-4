@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SIZES } from "../data/products";
+import { sizesOf } from "../data/products";
 import { useProducts } from "../context/ProductsContext";
 import { useCart } from "../context/CartContext";
 
@@ -47,7 +47,7 @@ export default function BuyAnotherSize({ item, openDrawer = true }) {
         CHOOSE A SIZE
       </div>
       <div className="sizes">
-        {SIZES.map((size) => {
+        {sizesOf(product).map((size) => {
           const inStock = product.stock[size] > 0;
           return (
             <button

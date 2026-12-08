@@ -1,4 +1,4 @@
-import { SIZES } from "../data/products";
+import { sizesOf } from "../data/products";
 import { useProducts } from "../context/ProductsContext";
 import { useCart } from "../context/CartContext";
 
@@ -16,7 +16,9 @@ export default function CartSizePicker({ item, compact = false }) {
   return (
     <div className={`cart-sizes${compact ? " cart-sizes--compact" : ""}`} role="group" aria-label={`Size for ${item.name}`}>
       <span className="cart-sizes__label">Size</span>
-      {SIZES.map((size) => {
+      {/* The product's sizes; the line's own size stays even if it's no
+          longer sold (or the product hasn't loaded). */}
+      {(product ? [...new Set([...sizesOf(product), item.size])] : [item.size]).map((size) => {
         const current = size === item.size;
         // No product info (still loading, or no longer sold): only the current size.
         const soldOut = !current && (!product || left(size) < 1);
