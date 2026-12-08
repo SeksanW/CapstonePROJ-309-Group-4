@@ -130,15 +130,21 @@ export default function Product() {
   }, [photo]);
 
   if (loading) {
-    return <div className="page pdp-empty">Loading…</div>;
+    return (
+      <div className="pdp-bg">
+        <div className="page pdp-empty">Loading…</div>
+      </div>
+    );
   }
   if (!product) {
     return (
-      <div className="page pdp-empty">
-        <p>This product isn't available.</p>
-        <Link to="/" className="btn btn--outline">
-          Back to the shop
-        </Link>
+      <div className="pdp-bg">
+        <div className="page pdp-empty">
+          <p>This product isn't available.</p>
+          <Link to="/" className="btn btn--outline">
+            Back to the shop
+          </Link>
+        </div>
       </div>
     );
   }
@@ -190,191 +196,194 @@ export default function Product() {
   }
 
   return (
-    <div className="page pdp">
-      <nav className="pdp__crumbs" aria-label="Breadcrumb">
-        <Link to="/">Home</Link>
-        <span aria-hidden="true">/</span>
-        <a href="/#new" onClick={goToProducts}>
-          Products
-        </a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{product.name}</span>
-      </nav>
+    // Same light grey page background as the home page (Store.jsx).
+    <div className="pdp-bg">
+      <div className="page pdp">
+        <nav className="pdp__crumbs" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <span aria-hidden="true">/</span>
+          <a href="/#new" onClick={goToProducts}>
+            Products
+          </a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{product.name}</span>
+        </nav>
 
-      <div className="pdp__layout">
-        {/* ---------- photos ---------- */}
-        {/* Main photo, with a scrollable strip of more photos on its right
-            (only when the product has more than one). */}
-        <div className={`pdp__gallery${photos.length > 1 ? " has-thumbs" : ""}`}>
-          <div
-            className={`pdp__main-photo${count > 1 ? " is-swipeable" : ""}`}
-            onPointerDown={onSwipeStart}
-            onPointerUp={onSwipeEnd}
-            onPointerCancel={() => (swipe.current = null)}
-          >
-            {photos[photo] ? (
-              <img
-                src={sizedImage(photos[photo], 1280)}
-                srcSet={imageSrcSet(photos[photo], [640, 960, 1280, 1920])}
-                sizes="(max-width: 760px) 100vw, 50vw"
-                alt={product.name}
-                draggable={false}
-              />
-            ) : (
-              <ShortsIcon size={200} />
-            )}
-            {/* Tap/click the left or right half to go back / forward, or
-                swipe across the photo. */}
-            {count > 1 && (
-              <>
-                <button type="button" className="pdp__nav pdp__nav--prev" aria-label="Previous photo" onClick={() => tap(-1)}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
-                <button type="button" className="pdp__nav pdp__nav--next" aria-label="Next photo" onClick={() => tap(1)}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-                <span className="pdp__count" aria-live="polite">
-                  {photo + 1} / {count}
-                </span>
-              </>
-            )}
-          </div>
-          {photos.length > 1 && (
-            <div className="pdp__thumbs" role="list" aria-label="More photos" ref={thumbsRef}>
-              {photos.map((src, index) => (
-                <button
-                  key={src}
-                  type="button"
-                  role="listitem"
-                  className={index === photo ? "is-active" : ""}
-                  aria-label={`Show photo ${index + 1} of ${photos.length}`}
-                  aria-pressed={index === photo}
-                  onClick={() => setPhoto(index)}
-                >
-                  <img src={sizedImage(src, 240)} alt="" loading="lazy" />
-                </button>
-              ))}
+        <div className="pdp__layout">
+          {/* ---------- photos ---------- */}
+          {/* Main photo, with a scrollable strip of more photos on its right
+              (only when the product has more than one). */}
+          <div className={`pdp__gallery${photos.length > 1 ? " has-thumbs" : ""}`}>
+            <div
+              className={`pdp__main-photo${count > 1 ? " is-swipeable" : ""}`}
+              onPointerDown={onSwipeStart}
+              onPointerUp={onSwipeEnd}
+              onPointerCancel={() => (swipe.current = null)}
+            >
+              {photos[photo] ? (
+                <img
+                  src={sizedImage(photos[photo], 1280)}
+                  srcSet={imageSrcSet(photos[photo], [640, 960, 1280, 1920])}
+                  sizes="(max-width: 760px) 100vw, 50vw"
+                  alt={product.name}
+                  draggable={false}
+                />
+              ) : (
+                <ShortsIcon size={200} />
+              )}
+              {/* Tap/click the left or right half to go back / forward, or
+                  swipe across the photo. */}
+              {count > 1 && (
+                <>
+                  <button type="button" className="pdp__nav pdp__nav--prev" aria-label="Previous photo" onClick={() => tap(-1)}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                  </button>
+                  <button type="button" className="pdp__nav pdp__nav--next" aria-label="Next photo" onClick={() => tap(1)}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                  <span className="pdp__count" aria-live="polite">
+                    {photo + 1} / {count}
+                  </span>
+                </>
+              )}
             </div>
-          )}
-        </div>
-
-        {/* ---------- details ---------- */}
-        <div className="pdp__info">
-          {/* Name, with the share button on the same line (right). */}
-          <div className="pdp__title-row">
-            <h1 className="pdp__name">{product.name}</h1>
-            <ShareButton product={product} />
+            {photos.length > 1 && (
+              <div className="pdp__thumbs" role="list" aria-label="More photos" ref={thumbsRef}>
+                {photos.map((src, index) => (
+                  <button
+                    key={src}
+                    type="button"
+                    role="listitem"
+                    className={index === photo ? "is-active" : ""}
+                    aria-label={`Show photo ${index + 1} of ${photos.length}`}
+                    aria-pressed={index === photo}
+                    onClick={() => setPhoto(index)}
+                  >
+                    <img src={sizedImage(src, 240)} alt="" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* "Regular price $110.00 CAD" (or "Sale price … was …"), in the
-              shopper's chosen currency with its code after it. */}
-          <div className="pdp__price">
-            <span className="pdp__price-label">{onSale ? "Sale price" : "Regular price"}</span>
-            {onSale ? (
-              <>
-                <span className="pdp__price-sale">
+          {/* ---------- details ---------- */}
+          <div className="pdp__info">
+            {/* Name, with the share button on the same line (right). */}
+            <div className="pdp__title-row">
+              <h1 className="pdp__name">{product.name}</h1>
+              <ShareButton product={product} />
+            </div>
+
+            {/* "Regular price $110.00 CAD" (or "Sale price … was …"), in the
+                shopper's chosen currency with its code after it. */}
+            <div className="pdp__price">
+              <span className="pdp__price-label">{onSale ? "Sale price" : "Regular price"}</span>
+              {onSale ? (
+                <>
+                  <span className="pdp__price-sale">
+                    {money(product.price)} {currency}
+                  </span>
+                  <span className="pdp__price-was">{money(product.comparePrice)}</span>
+                </>
+              ) : (
+                <span>
                   {money(product.price)} {currency}
                 </span>
-                <span className="pdp__price-was">{money(product.comparePrice)}</span>
-              </>
-            ) : (
-              <span>
-                {money(product.price)} {currency}
+              )}
+            </div>
+
+            <div className="pdp__block">
+              <span className="pdp__label" id="pdp-size-label">
+                Size{size ? `: ${size}` : ""}
               </span>
+              <div className="pdp__sizes" role="group" aria-labelledby="pdp-size-label">
+                {SIZES.map((sizeOption) => {
+                  const inStock = stockFor(sizeOption) > 0;
+                  return (
+                    <button
+                      key={sizeOption}
+                      type="button"
+                      /* Sold-out sizes stay crossed out but can be picked, to
+                         show the restock notice instead of a dead end. */
+                      className={`pdp__size${size === sizeOption ? " is-selected" : ""}${inStock ? "" : " is-soldout"}`}
+                      aria-pressed={size === sizeOption}
+                      aria-label={inStock ? `Size ${sizeOption}` : `Size ${sizeOption}, sold out`}
+                      onClick={() => chooseSize(sizeOption)}
+                    >
+                      {sizeOption}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Opens over the page; doesn't go anywhere. */}
+              <button type="button" className="pdp__guide-btn" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>
+                Size chart &amp; product care
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="2" y="8" width="20" height="8" rx="1" />
+                  <path d="M6 8v3M10 8v4M14 8v3M18 8v4" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="pdp__block">
+              <span className="pdp__label" id="pdp-qty-label">
+                Quantity
+              </span>
+              <div className="pdp__qty" role="group" aria-labelledby="pdp-qty-label">
+                <button type="button" aria-label="One fewer" disabled={qty <= 1} onClick={() => setQty((prevQty) => prevQty - 1)}>
+                  −
+                </button>
+                <span aria-live="polite">{qty}</span>
+                <button type="button" aria-label="One more" disabled={qty >= maxQty} onClick={() => setQty((prevQty) => prevQty + 1)}>
+                  +
+                </button>
+              </div>
+            </div>
+
+            {/* Only for the chosen size, once it's down to LOW_STOCK or fewer. */}
+            {size && left > 0 && left <= LOW_STOCK && (
+              <p className="pdp__low" role="status">
+                <span className="pdp__low-dot" aria-hidden="true" />
+                Low stock – {left} {left === 1 ? "item" : "items"} left
+              </p>
             )}
-          </div>
 
-          <div className="pdp__block">
-            <span className="pdp__label" id="pdp-size-label">
-              Size{size ? `: ${size}` : ""}
-            </span>
-            <div className="pdp__sizes" role="group" aria-labelledby="pdp-size-label">
-              {SIZES.map((sizeOption) => {
-                const inStock = stockFor(sizeOption) > 0;
-                return (
-                  <button
-                    key={sizeOption}
-                    type="button"
-                    /* Sold-out sizes stay crossed out but can be picked, to
-                       show the restock notice instead of a dead end. */
-                    className={`pdp__size${size === sizeOption ? " is-selected" : ""}${inStock ? "" : " is-soldout"}`}
-                    aria-pressed={size === sizeOption}
-                    aria-label={inStock ? `Size ${sizeOption}` : `Size ${sizeOption}, sold out`}
-                    onClick={() => chooseSize(sizeOption)}
-                  >
-                    {sizeOption}
-                  </button>
-                );
-              })}
-            </div>
+            {/* Sold out (this size, or every size): the Fight Card / account
+                prompt goes where the low-stock warning would. */}
+            {(sizeSoldOut || (soldOut && !size)) && <RestockNotice key={`${product.id}-${size}`} productId={product.id} size={size} />}
 
-            {/* Opens over the page; doesn't go anywhere. */}
-            <button type="button" className="pdp__guide-btn" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>
-              Size chart &amp; product care
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="2" y="8" width="20" height="8" rx="1" />
-                <path d="M6 8v3M10 8v4M14 8v3M18 8v4" />
-              </svg>
+            <button
+              type="button"
+              className={`btn btn--dark btn--block pdp__add pdp__add--${addState}`}
+              disabled={soldOut || !size || sizeSoldOut}
+              onClick={handleAdd}
+              aria-live="polite"
+            >
+              <span className="pdp__add-fill" aria-hidden="true" />
+              <span className="pdp__add-label">
+                {soldOut || sizeSoldOut
+                  ? "Sold out"
+                  : addState === "added"
+                  ? "Added to cart ✓"
+                  : addState === "filling"
+                  ? "Adding…"
+                  : size
+                  ? "Add to cart"
+                  : "Choose a size"}
+              </span>
             </button>
+
+            <ProductDescription text={product.description} />
           </div>
-
-          <div className="pdp__block">
-            <span className="pdp__label" id="pdp-qty-label">
-              Quantity
-            </span>
-            <div className="pdp__qty" role="group" aria-labelledby="pdp-qty-label">
-              <button type="button" aria-label="One fewer" disabled={qty <= 1} onClick={() => setQty((prevQty) => prevQty - 1)}>
-                −
-              </button>
-              <span aria-live="polite">{qty}</span>
-              <button type="button" aria-label="One more" disabled={qty >= maxQty} onClick={() => setQty((prevQty) => prevQty + 1)}>
-                +
-              </button>
-            </div>
-          </div>
-
-          {/* Only for the chosen size, once it's down to LOW_STOCK or fewer. */}
-          {size && left > 0 && left <= LOW_STOCK && (
-            <p className="pdp__low" role="status">
-              <span className="pdp__low-dot" aria-hidden="true" />
-              Low stock – {left} {left === 1 ? "item" : "items"} left
-            </p>
-          )}
-
-          {/* Sold out (this size, or every size): the Fight Card / account
-              prompt goes where the low-stock warning would. */}
-          {(sizeSoldOut || (soldOut && !size)) && <RestockNotice key={`${product.id}-${size}`} productId={product.id} size={size} />}
-
-          <button
-            type="button"
-            className={`btn btn--dark btn--block pdp__add pdp__add--${addState}`}
-            disabled={soldOut || !size || sizeSoldOut}
-            onClick={handleAdd}
-            aria-live="polite"
-          >
-            <span className="pdp__add-fill" aria-hidden="true" />
-            <span className="pdp__add-label">
-              {soldOut || sizeSoldOut
-                ? "Sold out"
-                : addState === "added"
-                ? "Added to cart ✓"
-                : addState === "filling"
-                ? "Adding…"
-                : size
-                ? "Add to cart"
-                : "Choose a size"}
-            </span>
-          </button>
-
-          <ProductDescription text={product.description} />
         </div>
-      </div>
 
-      {guideOpen && <SizeCareModal onClose={() => setGuideOpen(false)} />}
+        {guideOpen && <SizeCareModal onClose={() => setGuideOpen(false)} />}
+      </div>
     </div>
   );
 }

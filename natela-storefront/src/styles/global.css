@@ -1508,6 +1508,11 @@ tbody tr:hover {
     transition: none;
   }
 }
+/* Full-width light grey behind the product page, like the home page
+   (Store.jsx). Product.jsx wraps every state of the page in it. */
+.pdp-bg {
+  background: var(--surface-grey);
+}
 .pdp {
   padding-block: 20px 80px;
 }
