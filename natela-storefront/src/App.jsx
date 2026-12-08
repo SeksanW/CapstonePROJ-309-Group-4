@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { Routes, Route, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { track, captureEmailClick } from "./lib/analytics";
 import { usePageContent } from "./context/PageContentContext";
@@ -23,6 +23,10 @@ import Unsubscribe from "./pages/Unsubscribe";
 /* Storefront layout: header and footer around every page, plus the
    floating help/returns chat widget. The site opens straight on the
    store (no intro / loading screen). */
+
+// The checkout page brings Stripe's and PayPal's libraries: loaded only
+// when it's opened, so the shop itself stays quick to load.
+const Checkout = lazy(() => import("./pages/Checkout"));
 
 const TOP_BANNER_DEFAULT = "Serving to unleash the everyday warrior in you";
 
@@ -82,6 +86,14 @@ export default function App() {
         <Route path="/care-guide" element={<Guides tab="care" />} />
         <Route path="/refund-policy" element={<RefundPolicy />} />
         <Route path="/contact" element={<Contact />} />
+        <Route
+          path="/checkout"
+          element={
+            <Suspense fallback={<div className="page muted" style={{ paddingBlock: 64 }}>Loading checkout…</div>}>
+              <Checkout />
+            </Suspense>
+          }
+        />
         <Route path="/checkout/success" element={<CheckoutSuccess />} />
         <Route path="/account" element={<Account />} />
         <Route path="/account/sign-in" element={<SignIn />} />

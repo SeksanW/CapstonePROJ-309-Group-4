@@ -5,25 +5,30 @@ import { COUNTRIES, postalOk, postalRule } from "../lib/countries";
 /* The cart's shipping box: where it ships, then the delivery options with
    their live price and estimated delivery time (CartContext asks
    order-service, which asks Canada Post / UPS and applies the owners' cap
-   for that country). The option picked here is the only one Stripe offers,
-   at exactly this price, so the total doesn't change after "Checkout". */
+   for that country). Checkout charges the option picked here at exactly
+   this price, so the total doesn't change between the cart and paying.
+   fields={false}: just the options (the checkout page has its own address
+   form, which sets the same country and postal code). */
 
 const daysText = (days) => {
   if (!days?.min) return null;
   return days.min === days.max || !days.max ? `${days.min} business day${days.min === 1 ? "" : "s"}` : `${days.min}–${days.max} business days`;
 };
 
-export default function ShippingPicker({ money }) {
+export default function ShippingPicker({ money, fields = true }) {
   const { shipTo, setShipTo, shipToReady, shipping, shippingMethod, chooseShipping, shippingError } = useCart();
   const [postalTouched, setPostalTouched] = useState(false);
   const rule = postalRule(shipTo.country);
   const postalProblem = postalTouched && shipTo.postalCode.trim() && !postalOk(shipTo.country, shipTo.postalCode) ? rule.hint : null;
 
   return (
-    <section className="ship-box" aria-labelledby="ship-box-title">
-      <h2 id="ship-box-title" className="ship-box__title">
-        Shipping
-      </h2>
+    <section className={`ship-box${fields ? "" : " ship-box--bare"}`} aria-labelledby={fields ? "ship-box-title" : undefined} aria-label={fields ? undefined : "Delivery options"}>
+      {fields && (
+        <h2 id="ship-box-title" className="ship-box__title">
+          Shipping
+        </h2>
+      )}
+      {fields && (
       <div className="ship-box__fields">
         <label className="ship-box__field">
           <span>Country</span>
@@ -59,7 +64,8 @@ export default function ShippingPicker({ money }) {
           />
         </label>
       </div>
-      {postalProblem && (
+      )}
+      {fields && postalProblem && (
         <p id="ship-postal-error" className="account-error ship-box__note" role="alert">
           {postalProblem}
         </p>
@@ -71,7 +77,7 @@ export default function ShippingPicker({ money }) {
       )}
 
       {!shipToReady ? (
-        <p className="ship-box__note muted">Enter your {rule.label.replace(" (optional)", "").toLowerCase()} to see delivery options and prices.</p>
+        <p className="ship-box__note muted">Enter your {rule.label.replace(" (optional)", "").toLowerCase()}{fields ? "" : " above"} to see delivery options and prices.</p>
       ) : !shipping ? (
         <p className="ship-box__note muted" aria-live="polite">
           Getting shipping prices…

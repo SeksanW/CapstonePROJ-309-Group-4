@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import CartSizePicker from "../components/CartSizePicker";
 import ShippingPicker from "../components/ShippingPicker";
 import { useCart, money as moneyCad, MAX_QTY_PER_LINE, BUNDLE_DEAL_ENABLED } from "../context/CartContext";
@@ -7,33 +7,22 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
 import { useAuth, isVerified } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { track, visitId, emailClick } from "../lib/analytics";
+import { track } from "../lib/analytics";
 import ShortsIcon from "../components/ShortsIcon";
 
 /* SCRUM-5 — Cart.
-   Checkout works signed in (a verified account: the order lands in
-   their order history and Stripe offers their saved cards) or as a
-   guest with just an email, no account needed. A signed-in shopper who
-   hasn't verified their email yet checks out the guest way. Either way, order-service
-   prices the cart and sends the shopper to Stripe's hosted payment page.
-   The bundle discount is worked out in CartContext for
-   display; the server recalculates them.
+   Change sizes and quantities, apply a promo code, and pick where it ships
+   and the delivery option (ShippingPicker): its live price is in the total
+   here before checkout. "Checkout" opens our own checkout page
+   (Checkout.jsx: contact, address, then card / Apple Pay / Google Pay or
+   PayPal), signed in or as a guest. The bundle discount is worked out in
+   CartContext for display; the server recalculates everything.
 
-   API calls (order-service, through the gateway):
-     POST /orders/checkout        on "Checkout": sends only productId, size
-                                  and qty per line (+ promo code, email offer,
-                                  email-link tag); answers with Stripe's URL,
-                                  or 409 listing every problem to fix
+   API call (order-service, through the gateway):
      GET  /orders/reminders/:id/:token   "Complete your order" email link:
                                   puts that cart back (useResumeLink)
    The live totals come from POST /orders/quote, sent by CartContext on
-   every cart change, not from this page. Shipping is chosen here too
-   (ShippingPicker): where it ships, then a delivery option with its live
-   price. Checkout sends that option and the price shown; Stripe then
-   offers only that option at that price, in CAD, so the total the
-   shopper saw is the total they pay. */
-
-const EMAIL_RE = /^\S+@\S+\.\S+$/;
+   every cart change, not from this page. */
 
 /* Turns order-service's 409 details into lines the shopper can act on. */
 function describeProblem(problem, items) {
@@ -202,96 +191,23 @@ export default function Cart() {
     totals,
     checkingPrices,
     cartProblems,
-    offer,
-    clearOffer,
     promo,
-    removePromo,
-    setPromoError,
     shipTo,
     shipping,
     shippingMethod,
     readyToCheckout,
-    refreshQuote,
   } = useCart();
   const chosenShipping = shipping?.options.find((option) => option.id === shippingMethod) ?? null;
   const resumeNote = useResumeLink();
   const { money, currency, ratesDate } = useCurrency();
   const { products } = useProducts();
-  const { user, ready } = useAuth();
+  const { user } = useAuth();
   const accountCheckout = isVerified(user);
-  const [checkingOut, setCheckingOut] = useState(false);
-  const [checkoutError, setCheckoutError] = useState(null);
-  const [guestEmail, setGuestEmail] = useState("");
-  const guestEmailValid = EMAIL_RE.test(guestEmail.trim());
-  // The email box only complains once the shopper has left it, not while
-  // they're still typing the first letters (D-GS-033).
-  const [guestEmailTouched, setGuestEmailTouched] = useState(false);
-  const guestEmailError = !guestEmailTouched || guestEmailValid
-    ? null
-    : guestEmail.trim()
-      ? "Please enter a valid email, like name@example.com."
-      : "Enter your email to check out as a guest.";
-
-  /* The problems listed are about the cart as it was — clear them once
-     the shopper changes it. */
-  useEffect(() => setCheckoutError(null), [items]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     track("cart_view");
   }, []);
-
-  // Not verified yet: fill in their email for the guest checkout.
-  useEffect(() => {
-    if (user?.email && !accountCheckout) setGuestEmail((prevGuestEmail) => prevGuestEmail || user.email);
-  }, [user, accountCheckout]);
-
-  async function proceedToCheckout() {
-    setCheckoutError(null);
-    setCheckingOut(true);
-    try {
-      const token = accountCheckout ? await user.getIdToken() : undefined;
-      const { url, orderId } = await api("/orders/checkout", {
-        method: "POST",
-        token,
-        body: {
-          items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
-          ...(!accountCheckout && { guestEmail: guestEmail.trim() }),
-          ...(offer && { offer: { id: offer.id, token: offer.token } }),
-          ...(promo && { promoCode: promo.code }),
-          // The marketing email they came from, so the sale counts for it.
-          ...(emailClick() && { marketing: emailClick() }),
-          analyticsSessionId: visitId(),
-          // Where it ships, the delivery option and the price the cart
-          // showed: checkout refuses if that price has changed since.
-          shipTo: { country: shipTo.country, postalCode: shipTo.postalCode.trim() },
-          shippingMethod,
-          shippingPrice: totals.shipping,
-        },
-      });
-      track("checkout_start", { orderId, value: totals.total });
-      window.location.assign(url); // Stripe's payment page
-    } catch (err) {
-      // The discount can't be used (wrong email, expired…): say why and
-      // drop it, so the next try shows the real total.
-      if (err.details?.[0]?.reason === "shipping") {
-        // The delivery option or its price changed since the cart showed
-        // it: price it again and let the shopper look before paying.
-        refreshQuote();
-        setCheckoutError({ status: err.status, message: err.message });
-      } else if (err.details?.[0]?.reason === "offer") {
-        clearOffer();
-        setCheckoutError({ status: err.status, message: `${err.message}. It's been removed; check your total and try again.` });
-      } else if (err.details?.[0]?.reason === "promo") {
-        // Same for a promo code (already used by this email, just ended…).
-        removePromo();
-        setPromoError(err.message);
-        setCheckoutError({ status: err.status, message: `${err.message}, so it's been removed. Check your total and try again.` });
-      } else {
-        setCheckoutError(err);
-      }
-      setCheckingOut(false);
-    }
-  }
 
   /* Stand-in for the AI recommendation service (course Requirement 05).
      Today it just suggests live products that are not already in the
@@ -527,7 +443,7 @@ export default function Cart() {
             {/* The server's quote found lines that can't be ordered (sold
                 out, removed). Shown before checkout so the shopper can fix
                 the cart first; checkout would refuse with the same list. */}
-            {cartProblems.length > 0 && !checkoutError && (
+            {cartProblems.length > 0 && (
               <div
                 role="alert"
                 className="notice"
@@ -541,64 +457,14 @@ export default function Cart() {
               </div>
             )}
 
-            {checkoutError && (
-              <div
-                role="alert"
-                className="notice"
-                style={{ marginBottom: 14, flexDirection: "column", alignItems: "flex-start", gap: 4 }}
-              >
-                {/* Only a 409 lists cart problems; other errors (e.g. a 400)
-                    have a differently shaped `details`, so show the message. */}
-                {checkoutError.status === 409 && checkoutError.details?.length ? (
-                  checkoutError.details.map((problem) => (
-                    <div key={`${problem.productId}__${problem.size}`} style={{ fontSize: 13, color: "var(--brand-red)" }}>
-                      {describeProblem(problem, items)}
-                    </div>
-                  ))
-                ) : (
-                  <div style={{ fontSize: 13, color: "var(--brand-red)" }}>
-                    {checkoutError.message || "Checkout didn't start. Please try again."}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {!accountCheckout && (
-              <div style={{ marginBottom: 14 }}>
-                <label
-                  htmlFor="guestEmail"
-                  style={{ display: "block", fontSize: 12.5, fontWeight: 500, marginBottom: 6 }}
-                >
-                  Email for your receipt and order updates
-                </label>
-                <input
-                  id="guestEmail"
-                  type="email"
-                  className="fld"
-                  placeholder="you@example.com"
-                  value={guestEmail}
-                  onChange={(event) => setGuestEmail(event.target.value)}
-                  onBlur={() => setGuestEmailTouched(true)}
-                  autoComplete="email"
-                  aria-invalid={Boolean(guestEmailError)}
-                  aria-describedby={guestEmailError ? "guestEmailError" : undefined}
-                />
-                {guestEmailError && (
-                  <p id="guestEmailError" className="account-error" role="alert" style={{ fontSize: 12.5, marginTop: 6 }}>
-                    {guestEmailError}
-                  </p>
-                )}
-              </div>
-            )}
-
             <button
               className="btn btn--grad btn--block btn--lg"
-              onClick={proceedToCheckout}
-              /* Until Firebase has restored the session, `user` is null even
-                 for a signed-in shopper, and it'd wrongly ask for an email. */
-              disabled={checkingOut || !ready || !readyToCheckout || checkingPrices || (!accountCheckout && !guestEmailValid)}
+              onClick={() => navigate("/checkout")}
+              // Wait for the server's prices and a delivery option, so the
+              // total on the checkout page is the one shown here.
+              disabled={!readyToCheckout || checkingPrices || cartProblems.length > 0}
             >
-              {checkingOut ? "Starting checkout…" : accountCheckout ? "Proceed to checkout" : "Checkout as guest"}
+              Checkout
             </button>
             <div
               style={{
@@ -612,11 +478,7 @@ export default function Cart() {
                 `Signed in as ${user.email}`
               ) : user ? (
                 <>
-                  Signed in as {user.email}, not verified yet, so this goes through as a guest order.{" "}
-                  <Link to="/account" style={{ textDecoration: "underline" }}>
-                    Verify your email
-                  </Link>{" "}
-                  to save orders to your account.
+                  Signed in as {user.email}, not verified yet: you'll check out as a guest.
                 </>
               ) : (
                 <>
@@ -628,7 +490,7 @@ export default function Cart() {
                   <Link to="/account/sign-in?mode=create&next=/cart" style={{ textDecoration: "underline" }}>
                     create one
                   </Link>{" "}
-                  to track orders and save cards.
+                  to track orders and save cards, or check out as a guest.
                 </>
               )}
             </div>
