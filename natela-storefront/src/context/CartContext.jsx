@@ -2,8 +2,13 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { load, save } from "../lib/localStore";
 import { track } from "../lib/analytics";
 import { api } from "../lib/api";
+import { postalOk } from "../lib/countries";
 
 const STORAGE_KEY = "natela.cart";
+/* Where the cart ships ({ country, postalCode }) and the delivery option
+   picked, remembered so shipping is priced again on the next visit. */
+const SHIP_TO_KEY = "natela.shipTo";
+const SHIPPING_METHOD_KEY = "natela.shippingMethod";
 /* The discount from an abandoned-checkout email, when the shopper came
    back through its link: { id, token, kind, value, minPairs, expiresAt }.
    Only the id + token go to the server, which decides whether it applies
@@ -20,7 +25,10 @@ const PROMO_KEY = "natela.promo";
    Rules that came from the client brief:
      · Bundle deal: buy any 2 pairs, take $30 off (switched off for now,
        see BUNDLE_DEAL_ENABLED below)
-     · Shipping is a flat $14, free once the order reaches $150
+     · Shipping: live Canada Post / UPS prices for where it ships, with
+       the owners' cap per country, chosen in the cart before checkout
+       (order-service shipping-quotes.js). Stripe then shows exactly that
+       price, so the total never changes after "Checkout".
      · No sales tax (GST was removed 2026-11-29), prices in CAD
      · A promo code (dated, set by the owners) or an email offer: only
        the biggest discount applies, the same as the server
@@ -44,8 +52,6 @@ export const BUNDLE_DEAL_ENABLED = false;
 
 const BUNDLE_MIN_ITEMS = 2;
 const BUNDLE_DISCOUNT = 30;
-const FLAT_SHIPPING = 14;
-const FREE_SHIPPING_OVER = 150;
 const QUOTE_DELAY_MS = 300; // quick +/− clicks send one quote, not several
 const NO_PROBLEMS = [];
 
@@ -85,11 +91,35 @@ export function CartProvider({ children }) {
     save(STORAGE_KEY, items);
   }, [items]);
 
-  /* The server's price for the current cart: { key, totals, problems }.
-     `key` says which cart it priced, so an answer for an older cart is
-     never shown against a newer one. */
+  const [shipTo, setShipTo] = useState(() => load(SHIP_TO_KEY, { country: "CA", postalCode: "" }));
+  const [shippingMethod, setShippingMethod] = useState(() => load(SHIPPING_METHOD_KEY, null));
+  useEffect(() => {
+    save(SHIP_TO_KEY, shipTo);
+  }, [shipTo]);
+  useEffect(() => {
+    save(SHIPPING_METHOD_KEY, shippingMethod);
+  }, [shippingMethod]);
+  // Enough of an address to price shipping (Canada / US need the full code).
+  const shipToReady = postalOk(shipTo.country, shipTo.postalCode);
+  const placeKey = shipToReady ? `${shipTo.country}|${shipTo.postalCode.replace(/\s+/g, "").toUpperCase()}` : null;
+  // Bumped to ask for a fresh quote (e.g. checkout said the price changed).
+  const [quoteNonce, setQuoteNonce] = useState(0);
+
+  /* The server's price for the current cart: { key, totals, problems,
+     shipping }. `key` says which cart it priced, so an answer for an older
+     cart is never shown against a newer one. */
   const [quote, setQuote] = useState(null);
-  const linesKey = JSON.stringify([items.map((item) => [item.productId, item.size, item.qty]), offer?.token ?? null, promo?.code ?? null]);
+  // The last shipping options for this address, kept while a new quote is
+  // on its way so the prices don't blink out on every +/− click.
+  const [lastShipping, setLastShipping] = useState(null); // { placeKey, shipping }
+  const linesKey = JSON.stringify([
+    items.map((item) => [item.productId, item.size, item.qty]),
+    offer?.token ?? null,
+    promo?.code ?? null,
+    placeKey,
+    shippingMethod,
+    quoteNonce,
+  ]);
 
   useEffect(() => {
     if (items.length === 0) {
@@ -104,6 +134,10 @@ export function CartProvider({ children }) {
           items: items.map(({ productId, size, qty }) => ({ productId, size, qty })),
           ...(offer && { offer: { id: offer.id, token: offer.token } }),
           ...(promo && { promoCode: promo.code }),
+          ...(shipToReady && {
+            shipTo: { country: shipTo.country, postalCode: shipTo.postalCode.trim() },
+            ...(shippingMethod && { shippingMethod }),
+          }),
         },
       })
         .then((data) => {
@@ -124,13 +158,26 @@ export function CartProvider({ children }) {
             const { code, kind, value, minSubtotal, description, endsOn } = data.promo;
             setPromo((prevPromo) => (prevPromo?.code === code ? { code, kind, value, minSubtotal, description, endsOn } : prevPromo));
           }
-          setQuote({ key: linesKey, totals: data.totals, problems: [], offer: data.offer ?? null, promo: data.promo ?? null });
+          const shipping = data.shipping ?? null;
+          setQuote({ key: linesKey, totals: data.totals, problems: [], offer: data.offer ?? null, promo: data.promo ?? null, shipping });
+          if (shipping) {
+            setLastShipping({ placeKey, shipping });
+            // The server picks the cheapest option when none (or one no
+            // longer offered) was chosen: remember its choice.
+            if (shipping.selected !== shippingMethod) setShippingMethod(shipping.selected);
+          }
         })
         .catch((err) => {
-          // 409 lists what can't be ordered (sold out, removed); anything
-          // else (offline…) just leaves the local estimate showing.
+          // 409 lists what can't be ordered (sold out, removed); a 400 is
+          // usually the postal code; anything else (offline…) just leaves
+          // the local estimate showing.
           if (!cancelled) {
-            setQuote({ key: linesKey, totals: null, problems: err.status === 409 ? err.details ?? [] : [] });
+            setQuote({
+              key: linesKey,
+              totals: null,
+              problems: err.status === 409 ? err.details ?? [] : [],
+              shippingError: err.status === 400 ? err.message : null,
+            });
           }
         });
     }, QUOTE_DELAY_MS);
@@ -216,6 +263,12 @@ export function CartProvider({ children }) {
     setPromo(null);
   }
 
+  // Shipping options for the current address: this quote's, or the last
+  // ones for the same address while a new quote is on its way.
+  const current = quote?.key === linesKey ? quote : null;
+  const shipping = current?.shipping ?? (lastShipping?.placeKey === placeKey ? lastShipping.shipping : null);
+  const chosenOption = shipping?.options.find((option) => option.id === shippingMethod) ?? null;
+
   /* Local estimate, same rules as order-service's pricing.js. */
   const estimate = useMemo(() => {
     const count = items.reduce((sum, item) => sum + item.qty, 0);
@@ -238,9 +291,11 @@ export function CartProvider({ children }) {
     const promoDiscount = pick("promo");
     const bundleDiscount = pick("bundle");
     const afterDiscount = Math.max(0, subtotal - bundleDiscount - offerDiscount - promoDiscount);
-    const shipping = count === 0 || afterDiscount >= FREE_SHIPPING_OVER ? 0 : FLAT_SHIPPING;
+    // The chosen option's last known price; the server's quote replaces it.
+    const shippingChosen = count > 0 && chosenOption != null;
+    const shippingPrice = shippingChosen ? chosenOption.price : 0;
     const tax = 0;
-    const total = afterDiscount + shipping;
+    const total = afterDiscount + shippingPrice;
 
     return {
       count,
@@ -248,13 +303,14 @@ export function CartProvider({ children }) {
       bundleDiscount,
       offerDiscount,
       promoDiscount,
-      shipping,
+      afterDiscount,
+      shipping: shippingPrice,
+      shippingChosen,
       tax,
       total,
     };
-  }, [items, offer, promo]);
+  }, [items, offer, promo, chosenOption]);
 
-  const current = quote?.key === linesKey ? quote : null;
   const totals = current?.totals ?? estimate;
   // True once the shown totals are the server's for exactly this cart.
   const totalsFromServer = Boolean(current?.totals);
@@ -314,8 +370,20 @@ export function CartProvider({ children }) {
       dismissAdded: () => setLastAdded(null),
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
+      // Shipping, priced in the cart before checkout.
+      shipTo,
+      setShipTo: (next) => setShipTo((prevShipTo) => ({ ...prevShipTo, ...next })),
+      shipToReady,
+      shipping, // { options, selected, freeOver, awayFromFree } or null
+      shippingMethod,
+      chooseShipping: setShippingMethod,
+      shippingError: current?.shippingError ?? null,
+      // The shown totals are the server's, with a delivery option chosen:
+      // what checkout and Stripe will charge.
+      readyToCheckout: totalsFromServer && Boolean(totals.shippingChosen) && Boolean(chosenOption),
+      refreshQuote: () => setQuoteNonce((nonce) => nonce + 1),
     }),
-    [items, totals, totalsFromServer, checkingPrices, cartProblems, offerState?.applied, offerState?.missingPairs, offer, offerNotice, promo, promoState?.applied, promoState?.spendMore, promoError, drawerOpen, lastAdded]
+    [items, totals, totalsFromServer, checkingPrices, cartProblems, offerState?.applied, offerState?.missingPairs, offer, offerNotice, promo, promoState?.applied, promoState?.spendMore, promoError, drawerOpen, lastAdded, shipTo, shipToReady, shipping, shippingMethod, current?.shippingError, chosenOption]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

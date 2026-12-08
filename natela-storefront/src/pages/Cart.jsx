@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import CartSizePicker from "../components/CartSizePicker";
+import ShippingPicker from "../components/ShippingPicker";
 import { useCart, money as moneyCad, MAX_QTY_PER_LINE, BUNDLE_DEAL_ENABLED } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useProducts } from "../context/ProductsContext";
@@ -26,7 +27,11 @@ import ShortsIcon from "../components/ShortsIcon";
      GET  /orders/reminders/:id/:token   "Complete your order" email link:
                                   puts that cart back (useResumeLink)
    The live totals come from POST /orders/quote, sent by CartContext on
-   every cart change, not from this page. */
+   every cart change, not from this page. Shipping is chosen here too
+   (ShippingPicker): where it ships, then a delivery option with its live
+   price. Checkout sends that option and the price shown; Stripe then
+   offers only that option at that price, in CAD, so the total the
+   shopper saw is the total they pay. */
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
@@ -190,7 +195,25 @@ function PromoField() {
 }
 
 export default function Cart() {
-  const { items, removeItem, setQty, totals, checkingPrices, cartProblems, offer, clearOffer, promo, removePromo, setPromoError } = useCart();
+  const {
+    items,
+    removeItem,
+    setQty,
+    totals,
+    checkingPrices,
+    cartProblems,
+    offer,
+    clearOffer,
+    promo,
+    removePromo,
+    setPromoError,
+    shipTo,
+    shipping,
+    shippingMethod,
+    readyToCheckout,
+    refreshQuote,
+  } = useCart();
+  const chosenShipping = shipping?.options.find((option) => option.id === shippingMethod) ?? null;
   const resumeNote = useResumeLink();
   const { money, currency, ratesDate } = useCurrency();
   const { products } = useProducts();
@@ -238,6 +261,11 @@ export default function Cart() {
           // The marketing email they came from, so the sale counts for it.
           ...(emailClick() && { marketing: emailClick() }),
           analyticsSessionId: visitId(),
+          // Where it ships, the delivery option and the price the cart
+          // showed: checkout refuses if that price has changed since.
+          shipTo: { country: shipTo.country, postalCode: shipTo.postalCode.trim() },
+          shippingMethod,
+          shippingPrice: totals.shipping,
         },
       });
       track("checkout_start", { orderId, value: totals.total });
@@ -245,7 +273,12 @@ export default function Cart() {
     } catch (err) {
       // The discount can't be used (wrong email, expired…): say why and
       // drop it, so the next try shows the real total.
-      if (err.details?.[0]?.reason === "offer") {
+      if (err.details?.[0]?.reason === "shipping") {
+        // The delivery option or its price changed since the cart showed
+        // it: price it again and let the shopper look before paying.
+        refreshQuote();
+        setCheckoutError({ status: err.status, message: err.message });
+      } else if (err.details?.[0]?.reason === "offer") {
         clearOffer();
         setCheckoutError({ status: err.status, message: `${err.message}. It's been removed; check your total and try again.` });
       } else if (err.details?.[0]?.reason === "promo") {
@@ -429,6 +462,8 @@ export default function Cart() {
 
             <PromoField />
 
+            <ShippingPicker money={money} />
+
             <div
               style={{
                 display: "flex",
@@ -463,8 +498,8 @@ export default function Cart() {
                 </div>
               )}
               <div className="summary-row">
-                <span>Shipping (worldwide)</span>
-                <span>{money(totals.shipping)}</span>
+                <span>Shipping{chosenShipping ? ` (${[chosenShipping.carrier, chosenShipping.service].filter(Boolean).join(" ")})` : ""}</span>
+                <span>{totals.shippingChosen ? (totals.shipping === 0 ? "Free" : money(totals.shipping)) : "Choose above"}</span>
               </div>
             </div>
 
@@ -484,8 +519,9 @@ export default function Cart() {
             <div style={{ fontSize: 12, color: "var(--ink-faint)", marginBottom: 24 }}>
               {checkingPrices && <div aria-live="polite">Checking prices…</div>}
               {currency === "CAD"
-                ? "Canadian dollars · duties calculated at checkout"
-                : `Approximate ${currency} prices${ratesDate ? ` (exchange rate of ${ratesDate})` : ""}. You'll be charged ${moneyCad(totals.total)} CAD at checkout · duties calculated at checkout`}
+                ? "Canadian dollars. This is the total you'll pay at checkout."
+                : `Approximate ${currency} prices${ratesDate ? ` (exchange rate of ${ratesDate})` : ""}. You'll be charged exactly ${moneyCad(totals.total)} CAD at checkout.`}
+              {shipTo.country !== "CA" && " Import duties or taxes, if any, are collected by the carrier on delivery."}
             </div>
 
             {/* The server's quote found lines that can't be ordered (sold
@@ -560,7 +596,7 @@ export default function Cart() {
               onClick={proceedToCheckout}
               /* Until Firebase has restored the session, `user` is null even
                  for a signed-in shopper, and it'd wrongly ask for an email. */
-              disabled={checkingOut || !ready || (!accountCheckout && !guestEmailValid)}
+              disabled={checkingOut || !ready || !readyToCheckout || checkingPrices || (!accountCheckout && !guestEmailValid)}
             >
               {checkingOut ? "Starting checkout…" : accountCheckout ? "Proceed to checkout" : "Checkout as guest"}
             </button>

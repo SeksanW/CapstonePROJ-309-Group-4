@@ -4482,3 +4482,23 @@ tbody tr:hover {
 .cart-sizes--compact { gap: 4px; }
 .cart-sizes--compact .cart-sizes__label { font-size: 11px; }
 .cart-sizes--compact .cart-sizes__btn { min-width: 30px; height: 26px; padding: 0 6px; font-size: 11.5px; }
+
+/* ---------- Cart: shipping box (components/ShippingPicker) ---------- */
+.ship-box { margin: 4px 0 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.ship-box__title { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.ship-box__fields { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.ship-box__field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 500; min-width: 0; }
+.ship-box__field .fld { width: 100%; }
+.ship-box__note { font-size: 12.5px; margin-top: 10px; line-height: 1.5; }
+.ship-options { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ship-option {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px;
+}
+.ship-option.is-chosen { border-color: var(--brand-red); box-shadow: inset 0 0 0 1px var(--brand-red); }
+.ship-option input { accent-color: var(--brand-red); margin: 0; flex: none; }
+.ship-option__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ship-option__name { font-weight: 500; }
+.ship-option__days { font-size: 12px; color: var(--ink-faint); }
+.ship-option__price { font-weight: 600; white-space: nowrap; }
+@media (max-width: 420px) { .ship-box__fields { grid-template-columns: 1fr; } }
